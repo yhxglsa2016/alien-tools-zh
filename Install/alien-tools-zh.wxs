@@ -1,0 +1,165 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="Alien Tools 中文版"
+           Manufacturer="yhxglsa2016 (基于 T-Troll/alien-tools)"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="A8F4C291-6D3B-4E17-9B25-3C8E71D40A5F"
+           Language="2052"
+           Scope="perUser"
+           InstallerVersion="500"
+           Compressed="yes">
+
+    <SummaryInformation Description="Alien Tools 简体中文汉化版安装程序"
+                        Keywords="Alienware,Dell,AlienFX,风扇控制,灯光控制,中文版" />
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="已安装更新版本的 [ProductName]，安装程序将退出。" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AlienRgbIcon.ico" SourceFile="$(var.RepoRoot)\alienrgb-gui\alien.ico" />
+    <Icon Id="AlienFanIcon.ico" SourceFile="$(var.RepoRoot)\alienfan-tools\alienfan-gui\alienfan-gui.ico" />
+    <Icon Id="AlienMonIcon.ico" SourceFile="$(var.RepoRoot)\alien-mon\alien-mon.ico" />
+
+    <Property Id="ARPPRODUCTICON" Value="AlienRgbIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/yhxglsa2016/alien-tools-zh" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/yhxglsa2016/alien-tools-zh/issues" />
+    <Property Id="ARPCOMMENTS" Value="外星人/戴尔灯光、风扇与系统监控工具集（非官方简体中文汉化版）" />
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoRoot)\Install\LICENSE.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+
+    <Feature Id="MainFeature" Title="Alien Tools 中文版" Level="1">
+      <ComponentGroupRef Id="RootComponents" />
+      <ComponentGroupRef Id="MappingsComponents" />
+      <ComponentGroupRef Id="DptfComponents" />
+      <ComponentGroupRef Id="LightFXComponents" />
+      <ComponentGroupRef Id="DocComponents" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+    </Feature>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Alien Tools">
+        <Directory Id="MappingsDir" Name="Mappings" />
+        <Directory Id="DptfDir" Name="DPTF" />
+        <Directory Id="LightFXDir" Name="LightFX">
+          <Directory Id="LightFXX64Dir" Name="x64" />
+          <Directory Id="LightFXX86Dir" Name="x86" />
+        </Directory>
+        <Directory Id="DocDir" Name="Doc" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Alien Tools 中文版" />
+    </StandardDirectory>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="RootComponents" Directory="INSTALLFOLDER">
+      <Component Id="CmpAlienRgbGui">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienrgb-gui.exe" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileAlienRgbGui" Source="$(var.StageDir)\alienrgb-gui.exe" KeyPath="no" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+      </Component>
+      <Component Id="CmpAlienFanGui">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienfan-gui.exe" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileAlienFanGui" Source="$(var.StageDir)\alienfan-gui.exe" KeyPath="no" />
+      </Component>
+      <Component Id="CmpAlienMon">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alien-mon.exe" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileAlienMon" Source="$(var.StageDir)\alien-mon.exe" KeyPath="no" />
+      </Component>
+      <Component Id="CmpAlienRgbCli">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienrgb-cli.exe" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileAlienRgbCli" Source="$(var.StageDir)\alienrgb-cli.exe" KeyPath="no" />
+      </Component>
+      <Component Id="CmpAlienFanCli">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienfan-cli.exe" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileAlienFanCli" Source="$(var.StageDir)\alienfan-cli.exe" KeyPath="no" />
+      </Component>
+      <Component Id="CmpAlienConfigCmd">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alien-config.cmd" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileAlienConfigCmd" Source="$(var.StageDir)\alien-config.cmd" KeyPath="no" />
+      </Component>
+      <Component Id="CmpReadme">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="README.md" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileReadme" Source="$(var.StageDir)\README.md" KeyPath="no" />
+      </Component>
+      <Component Id="CmpLicense">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="LICENSE" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileLicense" Source="$(var.StageDir)\LICENSE" KeyPath="no" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="MappingsComponents" Directory="MappingsDir">
+      <Component Id="CmpDevicesCsv">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="Mappings_devices.csv" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileDevicesCsv" Source="$(var.StageDir)\Mappings\devices.csv" KeyPath="no" />
+        <RemoveFolder Id="RemoveMappingsDir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="DptfComponents" Directory="DptfDir">
+      <Component Id="CmpDptfFiles">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="DPTF" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileDptfRemoteUi" Source="$(var.StageDir)\DPTF\remoteui.dvx" KeyPath="no" />
+        <File Id="FileDptfStartup" Source="$(var.StageDir)\DPTF\startup.dvx" KeyPath="no" />
+        <RemoveFolder Id="RemoveDptfDir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="LightFXComponents">
+      <Component Id="CmpLightFXX64" Directory="LightFXX64Dir">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="LightFX_x64" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileLightFXX64" Source="$(var.StageDir)\LightFX\x64\LightFX.dll" KeyPath="no" />
+        <RemoveFolder Id="RemoveLightFXX64Dir" On="uninstall" />
+        <RemoveFolder Id="RemoveLightFXDir" Directory="LightFXDir" On="uninstall" />
+      </Component>
+      <Component Id="CmpLightFXX86" Directory="LightFXX86Dir">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="LightFX_x86" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileLightFXX86" Source="$(var.StageDir)\LightFX\x86\LightFX.dll" KeyPath="no" />
+        <RemoveFolder Id="RemoveLightFXX86Dir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="DocComponents" Directory="DocDir">
+      <Component Id="CmpDocFiles">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="Doc" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FileDocAlienMon" Source="$(var.StageDir)\Doc\alien-mon.md" KeyPath="no" />
+        <File Id="FileDocAlienFanCli" Source="$(var.StageDir)\Doc\alienfan-cli.md" KeyPath="no" />
+        <File Id="FileDocAlienFanGui" Source="$(var.StageDir)\Doc\alienfan-gui.md" KeyPath="no" />
+        <File Id="FileDocAlienRgbCli" Source="$(var.StageDir)\Doc\alienrgb-cli.md" KeyPath="no" />
+        <File Id="FileDocAlienRgbGui" Source="$(var.StageDir)\Doc\alienrgb-gui.md" KeyPath="no" />
+        <File Id="FileDocLightFX" Source="$(var.StageDir)\Doc\LightFX.md" KeyPath="no" />
+        <RemoveFolder Id="RemoveDocDir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="ShortcutComponents" Directory="ApplicationProgramsFolder">
+      <Component Id="CmpStartMenuShortcuts">
+        <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="StartMenuShortcuts" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="ShortcutAlienRgbGui"
+                  Name="AlienRGB 灯光与控制中心"
+                  Description="外星人灯光、配置文件与风扇综合控制中心"
+                  Target="[INSTALLFOLDER]alienrgb-gui.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AlienRgbIcon.ico" />
+        <Shortcut Id="ShortcutAlienFanGui"
+                  Name="AlienFan 风扇与电源控制"
+                  Description="外星人/戴尔风扇曲线与电源模式控制工具"
+                  Target="[INSTALLFOLDER]alienfan-gui.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AlienFanIcon.ico" />
+        <Shortcut Id="ShortcutAlienMon"
+                  Name="Alien Monitor 传感器监控"
+                  Description="系统温度、风扇与传感器托盘监控工具"
+                  Target="[INSTALLFOLDER]alien-mon.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AlienMonIcon.ico" />
+        <RemoveFolder Id="RemoveApplicationProgramsFolder" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

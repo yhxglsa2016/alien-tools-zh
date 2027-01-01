@@ -4,6 +4,7 @@
 #define NOACPILIGHTS
 #endif
 #include <stdio.h>
+#include <stdlib.h>
 #include <string>
 #include "LFXUtil.h"
 #include "AlienRGB_SDK.h"
@@ -103,8 +104,50 @@ vector<AlienRGB_SDK::Afx_action> ParseActions(vector<ARG>* args, int startPos) {
 	return actions;
 }
 
+static UINT g_origOutCP = 0, g_origInCP = 0;
+static void RestoreConsoleCP() {
+	if (g_origOutCP) SetConsoleOutputCP(g_origOutCP);
+	if (g_origInCP) SetConsoleCP(g_origInCP);
+}
+
+static void ReadLineUtf8(char* buf, size_t bufSize) {
+	if (!bufSize) return;
+	buf[0] = '\0';
+	HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
+	DWORD mode = 0;
+	if (hIn != INVALID_HANDLE_VALUE && GetConsoleMode(hIn, &mode)) {
+		wchar_t wbuf[256]{ 0 };
+		DWORD readChars = 0;
+		if (ReadConsoleW(hIn, wbuf, (DWORD)(ARRAYSIZE(wbuf) - 1), &readChars, NULL)) {
+			while (readChars > 0 && (wbuf[readChars - 1] == L'\r' || wbuf[readChars - 1] == L'\n'))
+				readChars--;
+			wbuf[readChars] = L'\0';
+			if (readChars > 0) {
+				int needed = WideCharToMultiByte(CP_UTF8, 0, wbuf, (int)readChars, NULL, 0, NULL, NULL);
+				if (needed > 0) {
+					string u8((size_t)needed, '\0');
+					WideCharToMultiByte(CP_UTF8, 0, wbuf, (int)readChars, &u8[0], needed, NULL, NULL);
+					size_t n = u8.size() < bufSize - 1 ? u8.size() : bufSize - 1;
+					if (n < u8.size()) {
+						while (n > 0 && ((unsigned char)u8[n] & 0xC0) == 0x80) n--;
+					}
+					memcpy(buf, u8.data(), n);
+					buf[n] = '\0';
+				}
+			}
+		}
+	} else if (fgets(buf, (int)bufSize, stdin)) {
+		size_t len = strlen(buf);
+		while (len > 0 && (buf[len - 1] == '\r' || buf[len - 1] == '\n'))
+			buf[--len] = '\0';
+	}
+}
+
 int main(int argc, char* argv[])
 {
+	g_origOutCP = GetConsoleOutputCP();
+	g_origInCP = GetConsoleCP();
+	atexit(RestoreConsoleCP);
 	SetConsoleOutputCP(CP_UTF8);
 	SetConsoleCP(CP_UTF8);
 	printf("alienrgb-cli v10.2.1 (中文版)\n");
@@ -329,7 +372,7 @@ int main(int argc, char* argv[])
 				}
 				printf("是否设置设备和灯光名称？(y/n): ");
 				char name[256];
-				gets_s(name, 255);
+				ReadLineUtf8(name, sizeof(name));
 				if (name[0] == 'y' || name[0] == 'Y') {
 					//					printf("\nFor each light please enter LightFX SDK light ID or light name if ID is not available\n\
 					//Tested light become green, and turned off after testing.\n\
@@ -345,7 +388,7 @@ int main(int argc, char* argv[])
 							printf("正在探测设备 VID_%04x, PID_%04x", cDev->vid, cDev->pid);
 							printf("，当前名称: %s", cDev->name.c_str());
 							printf("，新名称 (直接回车跳过): ");
-							gets_s(name, 255);
+							ReadLineUtf8(name, sizeof(name));
 							if (name[0])
 								//cDev->name = isdigit(name[0]) && have_high ? lfxUtil.GetDevInfo(atoi(name))->desc : name;
 								cDev->name = name;
@@ -364,7 +407,7 @@ int main(int argc, char* argv[])
 									printf("，新名称 (直接回车跳过): ");
 									cDev->dev->SetAction(&lon);
 									cDev->dev->UpdateColors();
-									gets_s(name, 255);
+									ReadLineUtf8(name, sizeof(name));
 									if (name[0]) {
 										if (lmap)
 											lmap->name = name;

@@ -251,7 +251,7 @@ BOOL CALLBACK TabEventsDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
 			to_string(eData.RAM) + " (" + to_string(maxData.RAM) + ")%\n" +
 			to_string(eData.HDD) + " (" + to_string(maxData.HDD) + ")%\n" +
 			to_string(eData.GPU) + " (" + to_string(maxData.GPU) + ")%\n" +
-			to_string(eData.Temp) + " (" + to_string(maxData.Temp) + ")C\n" +
+			to_string(eData.Temp) + " (" + to_string(maxData.Temp) + ")°C\n" +
 			to_string(eData.Batt) + " %\n" +
 			to_string(eData.PWR * maxData.PWR / 100) + " (" + to_string(maxData.PWR) + ")W\n" +
 			to_string(maxFans) + " RPM (" + to_string(eData.Fan) + "%)\n" +

@@ -1080,7 +1080,7 @@ namespace AlienRGB_SDK {
 		byte lID;
 		for (vindex = 0; RegEnumValue(mainKey, vindex, kName, &(len = 255), NULL, NULL, (LPBYTE)name, &(lend = 255)) == ERROR_SUCCESS; vindex++) {
 			if (sscanf_s(kName, "Dev#%hd_%hd", &vid, &pid) == 2) {
-				AddDeviceById(MAKELPARAM(pid, vid))->name = string(name);
+				AddDeviceById(MAKELPARAM(pid, vid))->name = string(name, lend && !name[lend - 1] ? lend - 1 : lend);
 				continue;
 			}
 			if (sscanf_s(kName, "DevWhite#%hd_%hd", &vid, &pid) == 2) {
@@ -1140,7 +1140,7 @@ namespace AlienRGB_SDK {
 			string devID = to_string(i->vid) + "_" + to_string(i->pid);
 			string name = "Dev#" + devID;
 			if (i->name.length())
-				RegSetValueEx(hKeybase, name.c_str(), 0, REG_SZ, (BYTE *) i->name.c_str(), (DWORD) i->name.length() );
+				RegSetValueEx(hKeybase, name.c_str(), 0, REG_SZ, (BYTE *) i->name.c_str(), (DWORD) i->name.length() + 1);
 			name = "DevWhite#" + devID;
 			RegSetValueEx(hKeybase, name.c_str(), 0, REG_DWORD, (BYTE *) &i->white.cf, sizeof(DWORD));
 			name = "DevBright#" + devID; DWORD br = i->brightness;
@@ -1149,7 +1149,7 @@ namespace AlienRGB_SDK {
 				// Saving all lights from current device
 				string name = "Light" + to_string(i->devID) + "-" + to_string(cl->lightid);
 				RegCreateKey(hKeybase, name.c_str(), &hKeyStore);
-				RegSetValueEx(hKeyStore, "Name", 0, REG_SZ, (BYTE*)cl->name.c_str(), (DWORD)cl->name.length());
+				RegSetValueEx(hKeyStore, "Name", 0, REG_SZ, (BYTE*)cl->name.c_str(), (DWORD)cl->name.length() + 1);
 				RegSetValueEx(hKeyStore, "Flags", 0, REG_DWORD, (BYTE*)&cl->data, sizeof(DWORD));
 				RegCloseKey(hKeyStore);
 			}

@@ -447,8 +447,7 @@ LRESULT CALLBACK FanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
                 for (int i = 0; i < mon->fansize; i++) {
                     tooltip.append("\n" + GetFanName(i, true));
                 }
-                strncpy_s(niDataFC.szTip, sizeof(niDataFC.szTip), tooltip.c_str(), _TRUNCATE);
-                Shell_NotifyIcon(NIM_MODIFY, &niDataFC);
+                UpdateTrayTip(&niDataFC, tooltip);
                 toolTipShown = true;
                 SetTimer(hDlg, 1, 300, NULL);
             }

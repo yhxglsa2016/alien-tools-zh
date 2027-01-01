@@ -241,7 +241,7 @@ namespace AlienFan_SDK {
 										if (RunMainCommand(dev_controls.getTemp, (byte)funcID) > 0) {
 											sensors.push_back({ { (byte)funcID, 1 }, sensors.size() < 2 ?
 												temp_names[sensors.size()] :
-												"Sensor #" + to_string(sensors.size())
+												"传感器 #" + to_string(sensors.size())
 												});
 										}
 									}

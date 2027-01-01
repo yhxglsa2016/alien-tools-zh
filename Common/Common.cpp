@@ -126,14 +126,86 @@ void ResetDPIScale(LPWSTR cmdLine) {
 	}
 }
 
+static void CopyUtf8Safe(char* dst, size_t cap, const string& src) {
+	if (!cap) return;
+	size_t n = src.size() < cap - 1 ? src.size() : cap - 1;
+	if (n < src.size()) {
+		while (n > 0 && ((unsigned char)src[n] & 0xC0) == 0x80)
+			n--;
+	}
+	memcpy(dst, src.data(), n);
+	dst[n] = '\0';
+}
+
+static void Utf8ToWideTruncate(wchar_t* dst, size_t cap, const string& src) {
+	if (!cap) return;
+	dst[0] = L'\0';
+	if (src.empty()) return;
+	int wlen = MultiByteToWideChar(CP_UTF8, 0, src.c_str(), (int)src.size(), NULL, 0);
+	if (wlen <= 0) return;
+	wstring wbuf((size_t)wlen, L'\0');
+	MultiByteToWideChar(CP_UTF8, 0, src.c_str(), (int)src.size(), &wbuf[0], wlen);
+	size_t copyLen = (size_t)wlen < cap - 1 ? (size_t)wlen : cap - 1;
+	if (copyLen > 0 && copyLen < (size_t)wlen && IS_HIGH_SURROGATE(wbuf[copyLen - 1]))
+		copyLen--;
+	wmemcpy(dst, wbuf.data(), copyLen);
+	dst[copyLen] = L'\0';
+}
+
+bool UpdateTrayTip(NOTIFYICONDATA* niData, const string& tip, bool allowAdd) {
+	CopyUtf8Safe(niData->szTip, sizeof(niData->szTip), tip);
+	NOTIFYICONDATAW wData{};
+	wData.cbSize = sizeof(NOTIFYICONDATAW);
+	wData.hWnd = niData->hWnd;
+	wData.uID = niData->uID;
+	wData.uFlags = niData->uFlags | NIF_TIP;
+	wData.uCallbackMessage = niData->uCallbackMessage;
+	wData.hIcon = niData->hIcon;
+	Utf8ToWideTruncate(wData.szTip, ARRAYSIZE(wData.szTip), tip);
+	if (Shell_NotifyIconW(NIM_MODIFY, &wData))
+		return true;
+	if (allowAdd)
+		return Shell_NotifyIconW(NIM_ADD, &wData) != FALSE;
+	return false;
+}
+
 void ShowNotification(NOTIFYICONDATA* niData, string title, string message) {
-	strncpy_s(niData->szInfoTitle, sizeof(niData->szInfoTitle), title.c_str(), _TRUNCATE);
-	strncpy_s(niData->szInfo, sizeof(niData->szInfo), message.c_str(), _TRUNCATE);
-	niData->uFlags |= NIF_INFO;
-	//niData->dwInfoFlags = NIIF_ERROR;
-	if (!Shell_NotifyIcon(NIM_MODIFY, niData))
-		Shell_NotifyIcon(NIM_ADD, niData);
-	niData->uFlags &= ~NIF_INFO;
+	CopyUtf8Safe(niData->szInfoTitle, sizeof(niData->szInfoTitle), title);
+	CopyUtf8Safe(niData->szInfo, sizeof(niData->szInfo), message);
+	NOTIFYICONDATAW wData{};
+	wData.cbSize = sizeof(NOTIFYICONDATAW);
+	wData.hWnd = niData->hWnd;
+	wData.uID = niData->uID;
+	wData.uFlags = (niData->uFlags & ~NIF_TIP) | NIF_INFO;
+	wData.uCallbackMessage = niData->uCallbackMessage;
+	wData.hIcon = niData->hIcon;
+	wData.dwInfoFlags = niData->dwInfoFlags;
+	Utf8ToWideTruncate(wData.szInfoTitle, ARRAYSIZE(wData.szInfoTitle), title);
+	Utf8ToWideTruncate(wData.szInfo, ARRAYSIZE(wData.szInfo), message);
+	if (!Shell_NotifyIconW(NIM_MODIFY, &wData)) {
+		wData.uFlags |= NIF_TIP;
+		Utf8ToWideTruncate(wData.szTip, ARRAYSIZE(wData.szTip), niData->szTip);
+		Shell_NotifyIconW(NIM_ADD, &wData);
+	}
+}
+
+static int ParseVersionParts(const string& ver, int out[4]) {
+	out[0] = out[1] = out[2] = out[3] = 0;
+	int idx = 0;
+	size_t i = 0;
+	while (i < ver.size() && idx < 4) {
+		if (ver[i] >= '0' && ver[i] <= '9') {
+			int val = 0;
+			while (i < ver.size() && ver[i] >= '0' && ver[i] <= '9') {
+				val = val * 10 + (ver[i] - '0');
+				i++;
+			}
+			out[idx++] = val;
+		} else {
+			i++;
+		}
+	}
+	return idx;
 }
 
 DWORD WINAPI CUpdateCheck(LPVOID lparam) {
@@ -153,30 +225,30 @@ DWORD WINAPI CUpdateCheck(LPVOID lparam) {
 				string res = buf;
 				size_t pos = res.find("\"name\":");
 				if (pos != string::npos) {
-					//isConnectionFailed = false;
-					res = res.substr(pos + 8);
-					res = res.substr(0, res.find("\""));
-					int vcodes[4] = { 0 }, rcodes[4] = { 0 };
-					//size_t pos = 0, newpos = 0;
-					int ndots = 0;
-					for (auto i = res.begin(); i != res.end(); i++)
-						if (*i == '.')
-							ndots++;
-					while (ndots++ < 3)
-						res += ".0";
-					//while ((newpos = res.find(".", pos)) != string::npos) {
-					//	vcodes[ndots] = atoi(res.substr(pos, newpos).c_str());
-					//	pos = newpos + 1;
-					//	ndots++;
-					//}
-					//string eres = GetAppVersion(false);
-					if (res.compare(GetAppVersion(false)) != 0) {
-						// new version detected!
-						ShowNotification(niData, "发现新版本！", "最新版本为 " + res);
-						isNewVersion = true;
-					} else
-						if (needUpdateFeedback)
+					size_t qStart = res.find('"', pos + 7);
+					size_t qEnd = qStart != string::npos ? res.find('"', qStart + 1) : string::npos;
+					if (qStart != string::npos && qEnd != string::npos) {
+						string rawTag = res.substr(qStart + 1, qEnd - qStart - 1);
+						int remoteVer[4], localVer[4];
+						bool hasRemote = ParseVersionParts(rawTag, remoteVer) > 0;
+						ParseVersionParts(GetAppVersion(false), localVer);
+						bool newer = false;
+						if (hasRemote) {
+							for (int k = 0; k < 4; k++) {
+								if (remoteVer[k] != localVer[k]) {
+									newer = remoteVer[k] > localVer[k];
+									break;
+								}
+							}
+						}
+						if (newer) {
+							// new version detected!
+							ShowNotification(niData, "发现新版本！", "最新版本为 " + rawTag);
+							isNewVersion = true;
+						} else if (needUpdateFeedback) {
 							ShowNotification(niData, "已是最新版本", "当前已是最新版本。");
+						}
+					}
 				}
 			}
 			InternetCloseHandle(req);

@@ -25,6 +25,7 @@ void SetSlider(HWND, int);
 void UpdateCombo(HWND ctrl, const string* items, int sel = 0, vector<int> val = {});
 void UpdateCombo(HWND ctrl, const char* items[], int sel = 0, const int val[] = NULL);
 void ShowNotification(NOTIFYICONDATA* niData, string title, string message);
+bool UpdateTrayTip(NOTIFYICONDATA* niData, const string& tip, bool allowAdd = false);
 void SetBitMask(WORD& val, WORD mask, bool state);
 bool AddTrayIcon(NOTIFYICONDATA* iconData, bool needCheck);
 INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam);

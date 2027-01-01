@@ -2,6 +2,7 @@
 #include <windows.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <vector>
 #include <combaseapi.h>
 #include <PowrProf.h>
@@ -147,8 +148,17 @@ setbrightness=<亮度>\t\t设置灯光亮度\n");
 \t亮度取值范围 0..15\n");
 }
 
+static UINT g_origOutCP = 0, g_origInCP = 0;
+static void RestoreConsoleCP() {
+    if (g_origOutCP) SetConsoleOutputCP(g_origOutCP);
+    if (g_origInCP) SetConsoleCP(g_origInCP);
+}
+
 int main(int argc, char* argv[])
 {
+    g_origOutCP = GetConsoleOutputCP();
+    g_origInCP = GetConsoleCP();
+    atexit(RestoreConsoleCP);
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
     printf("AlienFan-CLI v10.2.0 (中文版)\n");

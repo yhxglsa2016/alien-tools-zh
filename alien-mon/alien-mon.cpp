@@ -187,7 +187,7 @@ void ReloadSensorView() {
 	GetClientRect(list, &cArea);
 	int wd = 0;
 	for (int i = 0; i < 4; i++) {
-		ListView_SetColumnWidth(list, i, LVSCW_AUTOSIZE);
+		ListView_SetColumnWidth(list, i, LVSCW_AUTOSIZE_USEHEADER);
 		wd += ListView_GetColumnWidth(list, i);
 	}
 	ListView_SetColumnWidth(list, 4, cArea.right - wd);
@@ -268,7 +268,7 @@ void UpdateTrayData(SENSOR* sen) {
 	else
 		sprintf_s(val, "00");
 
-	_snprintf_s(niData->szTip, sizeof(niData->szTip), _TRUNCATE, "%s\n最低: %d\n当前: %d\n最高: %d", GetSensorName(sen), sen->min, sen->cur, sen->max);
+	string tip = string(GetSensorName(sen)) + "\n最低: " + to_string(sen->min) + "\n当前: " + to_string(sen->cur) + "\n最高: " + to_string(sen->max);
 
 	RECT clip{ 0,0,32,32 };
 
@@ -316,6 +316,8 @@ void UpdateTrayData(SENSOR* sen) {
 		DeleteObject(hBitmapMask);
 	DeleteDC(hdcMem);
 	ReleaseDC(mDlg, hdc);
+
+	UpdateTrayTip(niData, tip, true);
 }
 
 SENSOR* FindSensor() {
@@ -629,8 +631,6 @@ BOOL CALLBACK DialogMain(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 						}
 						if (sen->changed) {
 							UpdateTrayData(sen);
-							if (!Shell_NotifyIcon(NIM_MODIFY, sen->niData))
-								Shell_NotifyIcon(NIM_ADD, sen->niData);
 						}
 					}
 					else {
@@ -652,7 +652,7 @@ BOOL CALLBACK DialogMain(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 				GetClientRect(senList, &cArea);
 				int wd = 0;
 				for (int i = 0; i < 4; i++) {
-					ListView_SetColumnWidth(senList, i, LVSCW_AUTOSIZE);
+					ListView_SetColumnWidth(senList, i, LVSCW_AUTOSIZE_USEHEADER);
 					wd += ListView_GetColumnWidth(senList, i);
 				}
 				ListView_SetColumnWidth(senList, 4, cArea.right - wd);

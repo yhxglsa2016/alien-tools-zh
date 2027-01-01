@@ -38,6 +38,35 @@ jobs:
           "toolset=$toolset" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "vcver=$vcVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
+      - name: Determine release version and stamp .rc ProductVersion
+        id: ver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msiVersion = '10.2.1.0'
+          if ($env:GITHUB_REF_NAME -match '^v?(\d+)\.(\d+)\.(\d+)(?:[^\d]+(\d+))?') {
+            $rev = if ($Matches[4]) { $Matches[4] } else { '0' }
+            $msiVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).$rev"
+          }
+          Write-Host "Release ProductVersion: $msiVersion"
+          "msi_version=$msiVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          $rcComma = $msiVersion.Replace('.', ',')
+          $rcFiles = @(
+            'alienrgb-gui\alienrgb-gui.rc',
+            'alienfan-tools\alienfan-gui\alienfan-gui.rc',
+            'alien-mon\alien-mon.rc',
+            'LightFX\LightFX.rc'
+          )
+          $utf16le = [System.Text.UnicodeEncoding]::new($false, $true)
+          foreach ($f in $rcFiles) {
+            $full = Join-Path (Get-Location) $f
+            $text = [System.IO.File]::ReadAllText($full, $utf16le)
+            $text = [regex]::Replace($text, '(?m)(^\s*PRODUCTVERSION\s+)\d+,\d+,\d+,\d+', "`${1}$rcComma")
+            $text = [regex]::Replace($text, '(VALUE\s+"ProductVersion",\s*")\d+\.\d+\.\d+\.\d+(")', "`${1}$msiVersion`${2}")
+            [System.IO.File]::WriteAllText($full, $text, $utf16le)
+          }
+
       - name: Build x64 Release projects
         shell: pwsh
         run: |
@@ -79,7 +108,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $stage = "dist\alien-tools-zh"
-          New-Item -ItemType Directory -Force -Path $stage, "$stage\Mappings", "$stage\DPTF", "$stage\x86" | Out-Null
+          New-Item -ItemType Directory -Force -Path $stage, "$stage\Mappings", "$stage\DPTF", "$stage\LightFX\x64", "$stage\LightFX\x86", "$stage\Doc" | Out-Null
 
           $exes = @(
             'x64\Release\alienrgb-gui.exe',
@@ -100,23 +129,62 @@ jobs:
             Copy-Item $exe $stage
           }
 
-          Copy-Item 'x64\Release\LightFX\LightFX.dll' $stage
-          Copy-Item 'Win32\Release\LightFX\LightFX.dll' "$stage\x86\LightFX.dll"
+          Copy-Item 'x64\Release\LightFX\LightFX.dll' "$stage\LightFX\x64\LightFX.dll"
+          Copy-Item 'Win32\Release\LightFX\LightFX.dll' "$stage\LightFX\x86\LightFX.dll"
           Copy-Item 'alienrgb-gui\Mappings\devices.csv' "$stage\Mappings\"
           Copy-Item 'DPTF\*' "$stage\DPTF\"
+          Copy-Item 'Doc\*.md' "$stage\Doc\"
           Copy-Item 'alien-config.cmd' $stage
           Copy-Item 'README.md' $stage
           Copy-Item 'LICENSE' $stage
 
           Write-Host "=== Staged files ==="
-          Get-ChildItem -Recurse $stage | Format-Table FullName, Length
+          Get-ChildItem -Recurse -File $stage | Format-Table FullName, Length
 
           $zipPath = "dist\alien-tools-zh-x64.zip"
           Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force
 
+      - name: Build Chinese MSI installer (WiX v5)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wixVersion = '5.0.2'
+          dotnet tool install --global wix --version $wixVersion
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix extension add -g "WixToolset.UI.wixext/$wixVersion"
+
+          $msiVersion = '${{ steps.ver.outputs.msi_version }}'
+          Write-Host "Building MSI version: $msiVersion"
+
+          wix build Install\alien-tools-zh.wxs `
+            -ext WixToolset.UI.wixext `
+            -arch x64 `
+            -culture zh-CN `
+            -d StageDir=dist\alien-tools-zh `
+            -d RepoRoot=. `
+            -d ProductVersion=$msiVersion `
+            -o dist\alien-tools-zh.msi
+
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path 'dist\alien-tools-zh.msi')) {
+            throw "WiX MSI build failed (exit code $LASTEXITCODE)"
+          }
+
+          Get-Item 'dist\alien-tools-zh.msi' | Format-Table FullName, Length
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = "dist\alien-tools-zh"
           $hashLines = @()
-          $zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash
-          $hashLines += "$zipHash  alien-tools-zh-x64.zip"
+          foreach ($pkg in @('alien-tools-zh.msi', 'alien-tools-zh-x64.zip')) {
+            $pkgPath = Join-Path 'dist' $pkg
+            if (-not (Test-Path $pkgPath)) {
+              throw "Missing release package: $pkgPath"
+            }
+            $h = (Get-FileHash -Path $pkgPath -Algorithm SHA256).Hash
+            $hashLines += "$h  $pkg"
+          }
           Get-ChildItem -Recurse -File $stage -Include *.exe,*.dll | Sort-Object FullName | ForEach-Object {
             $rel = $_.FullName.Substring((Resolve-Path $stage).Path.Length + 1).Replace('\', '/')
             $h = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash
@@ -139,6 +207,7 @@ jobs:
         with:
           name: alien-tools-zh-x64
           path: |
+            dist/alien-tools-zh.msi
             dist/alien-tools-zh-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
@@ -148,10 +217,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            dist/alien-tools-zh.msi
             dist/alien-tools-zh-x64.zip
             dist/SHA256SUMS.txt
           generate_release_notes: true
           body: |
-            > **声明**：本版本为第三方社区简体中文汉化版（基于 [T-Troll/alien-tools](https://github.com/T-Troll/alien-tools)），与原作者及 Dell/Alienware 官方无隶属关系。所有程序均由 GitHub Actions 云端透明编译生成，下载后请对照 `SHA256SUMS.txt` 校验文件完整性；如遇杀毒软件误报请添加目录白名单。
+            > **声明**：本版本为第三方社区简体中文汉化版（基于 [T-Troll/alien-tools](https://github.com/T-Troll/alien-tools)），与原作者及 Dell/Alienware 官方无隶属关系。所有安装包与程序均由 GitHub Actions 云端透明编译生成，下载后请对照 `SHA256SUMS.txt` 校验文件完整性；如遇杀毒软件误报请添加安装/解压目录白名单。
+            >
+            > **下载说明**：
+            > - `alien-tools-zh.msi` — 简体中文安装版（推荐，支持自定义目录并自动创建开始菜单快捷方式）
+            > - `alien-tools-zh-x64.zip` — 绿色免安装压缩包
             >
             > **系统要求**：Windows 10 1903 及以上（64 位）/ Windows 11。升级前建议运行 `alien-config.cmd backup` 备份注册表配置。

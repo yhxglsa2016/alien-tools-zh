@@ -612,8 +612,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 					name.append("\n" + GetFanName(i, true));
 				}
 			}
-			strncpy_s(conf->niData.szTip, sizeof(conf->niData.szTip), name.c_str(), _TRUNCATE);
-			Shell_NotifyIcon(NIM_MODIFY, &conf->niData);
+			UpdateTrayTip(&conf->niData, name);
 		}
 		}
 		break;
