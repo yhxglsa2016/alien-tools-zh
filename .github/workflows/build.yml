@@ -30,18 +30,20 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           Write-Host "VS Path: $vsPath"
-          $toolsets = Get-ChildItem -Path "$vsPath\MSBuild\Microsoft\VC\v*\Platforms\x64\PlatformToolsets" -Directory -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match '^v14\d$' } |
-            Sort-Object Name -Descending
-          $toolset = if ($toolsets) { $toolsets[0].Name } else { 'v143' }
-          Write-Host "Selected PlatformToolset: $toolset"
+          $msvcDirs = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Directory | Sort-Object Name -Descending
+          Write-Host "Installed MSVC versions: $($msvcDirs.Name -join ', ')"
+          $vcVer = $msvcDirs[0].Name
+          $toolset = if ($vcVer -match '^14\.5') { 'v145' } elseif ($vcVer -match '^14\.[34]') { 'v143' } else { 'v142' }
+          Write-Host "Selected PlatformToolset: $toolset, VCToolsVersion: $vcVer"
           "toolset=$toolset" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "vcver=$vcVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Build x64 Release projects
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $toolset = "${{ steps.vs.outputs.toolset }}"
+          $vcVer = "${{ steps.vs.outputs.vcver }}"
           $solutionDir = "${{ github.workspace }}\"
           $projects = @(
             'alienrgb-gui\alienrgb-gui.vcxproj',
@@ -52,8 +54,8 @@ jobs:
             'LightFX\LightFX.vcxproj'
           )
           foreach ($proj in $projects) {
-            Write-Host "=== Building $proj (Release|x64, $toolset) ==="
-            msbuild $proj /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=$toolset /p:VCToolsVersion= "/p:SolutionDir=$solutionDir" /v:minimal
+            Write-Host "=== Building $proj (Release|x64, $toolset, $vcVer) ==="
+            msbuild $proj /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=$toolset /p:VCToolsVersion=$vcVer "/p:SolutionDir=$solutionDir" /v:minimal
             if ($LASTEXITCODE -ne 0) {
               throw "Build failed for $proj (exit code $LASTEXITCODE)"
             }
@@ -64,9 +66,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $toolset = "${{ steps.vs.outputs.toolset }}"
+          $vcVer = "${{ steps.vs.outputs.vcver }}"
           $solutionDir = "${{ github.workspace }}\"
-          Write-Host "=== Building LightFX\LightFX.vcxproj (Release|Win32, $toolset) ==="
-          msbuild LightFX\LightFX.vcxproj /m /t:Build /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=$toolset /p:VCToolsVersion= "/p:SolutionDir=$solutionDir" /v:minimal
+          Write-Host "=== Building LightFX\LightFX.vcxproj (Release|Win32, $toolset, $vcVer) ==="
+          msbuild LightFX\LightFX.vcxproj /m /t:Build /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=$toolset /p:VCToolsVersion=$vcVer "/p:SolutionDir=$solutionDir" /v:minimal
           if ($LASTEXITCODE -ne 0) {
             throw "Build failed for LightFX Win32 (exit code $LASTEXITCODE)"
           }
