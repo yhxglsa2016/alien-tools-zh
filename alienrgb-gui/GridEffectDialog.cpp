@@ -28,7 +28,7 @@ void RebuildGEColorsList(HWND hDlg) {
 
 	if (!ListView_GetColumnWidth(eff_list, 0)) {
 		LVCOLUMNA lCol{ LVCF_FMT, LVCFMT_LEFT };
-		ListView_InsertColumn(eff_list, 0, &lCol);
+		LVInsertColumnUtf8(eff_list, 0, &lCol);
 		ListView_SetColumnWidth(eff_list, 0, LVSCW_AUTOSIZE_USEHEADER);
 	}
 	if (activeMapping) {
@@ -54,7 +54,7 @@ void RebuildGEColorsList(HWND hDlg) {
 			if (i == clrListID) {
 				lItem.state = LVIS_SELECTED;
 			}
-			ListView_InsertItem(eff_list, &lItem);
+			LVInsertItemUtf8(eff_list, &lItem);
 		}
 		ListView_SetImageList(eff_list, hSmall, LVSIL_SMALL);
 	}

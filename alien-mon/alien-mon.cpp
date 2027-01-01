@@ -128,7 +128,7 @@ const char sid0[] = { 'C', 'R', 'H', 'B', 'G', 'T' };
 
 void SetNumValue(HWND list, int pos, int col, int val) {
 	string name = val > NO_SEN_VALUE ? to_string(val) : "--";
-	ListView_SetItemText(list, pos, col, (LPSTR)name.c_str());
+	LVSetItemTextUtf8(list, pos, col, name.c_str());
 }
 
 void ReloadSensorView() {
@@ -141,7 +141,7 @@ void ReloadSensorView() {
 		for (int i = 0; i < 5; i++) {
 			lCol.iSubItem = i;
 			lCol.pszText = (LPSTR)uiColumns[i];
-			ListView_InsertColumn(list, i, &lCol);
+			LVInsertColumnUtf8(list, i, &lCol);
 		}
 	}
 	SENID sid;
@@ -157,7 +157,7 @@ void ReloadSensorView() {
 				rpos = pos;
 				UpdateItemInfo();
 			}
-			ListView_InsertItem(list, &lItem);
+			LVInsertItemUtf8(list, &lItem);
 			SetNumValue(list, pos, 0, sen->min);
 			SetNumValue(list, pos, 1, sen->cur);
 			SetNumValue(list, pos, 2, sen->max);
@@ -178,8 +178,8 @@ void ReloadSensorView() {
 				}
 				break;
 			}
-			ListView_SetItemText(list, pos, 3, (LPSTR)name.c_str());
-			ListView_SetItemText(list, pos, 4, GetSensorName(sen));
+			LVSetItemTextUtf8(list, pos, 3, name.c_str());
+			LVSetItemTextUtf8(list, pos, 4, GetSensorName(sen));
 			pos++;
 		}
 	}
@@ -549,9 +549,9 @@ BOOL CALLBACK DialogMain(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 		case IDC_SENSOR_LIST: {
 			HWND senList = ((NMHDR*)lParam)->hwndFrom;
 			switch (((NMHDR*)lParam)->code) {
-			case LVN_BEGINLABELEDIT: {
+			case LVN_BEGINLABELEDITA: case LVN_BEGINLABELEDITW: {
 				runUIUpdate = false;
-				Edit_SetText(ListView_GetEditControl(senList), GetSensorName(sen));
+				SetWindowTextW(ListView_GetEditControl(senList), Utf8ToWide(GetSensorName(sen)).c_str());
 			} break;
 			case LVN_ITEMACTIVATE: case NM_RETURN:
 			{
@@ -570,12 +570,14 @@ BOOL CALLBACK DialogMain(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 					}
 				}
 			} break;
-			case LVN_ENDLABELEDIT:
+			case LVN_ENDLABELEDITA: case LVN_ENDLABELEDITW:
 			{
-				NMLVDISPINFO* sItem = (NMLVDISPINFO*)lParam;
-				if (sItem->item.pszText) {
-					sen->name = sItem->item.pszText;
-					ListView_SetItemText(senList, sItem->item.iItem, 4, GetSensorName(sen));
+				string newName;
+				int editIdx = -1;
+				LPARAM editParam = 0;
+				if (LVGetEndEditTextUtf8(lParam, newName, editIdx, editParam)) {
+					sen->name = newName;
+					LVSetItemTextUtf8(senList, editIdx, 4, GetSensorName(sen));
 				}
 				runUIUpdate = true;
 			} break;

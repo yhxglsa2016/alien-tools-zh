@@ -259,7 +259,7 @@ void ReloadProfileView(HWND hDlg) {
 	ListView_SetExtendedListViewStyle(profile_list, LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP | LVS_EX_DOUBLEBUFFER);
 	LVCOLUMNA lCol{ LVCF_WIDTH, LVCFMT_LEFT, 100 };
 	ListView_DeleteColumn(profile_list, 0);
-	ListView_InsertColumn(profile_list, 0, &lCol);
+	LVInsertColumnUtf8(profile_list, 0, &lCol);
 	for (int i = 0; i < conf->profiles.size(); i++) {
 		auto cprof = conf->profiles[i];
 		LVITEMA lItem{ LVIF_TEXT | LVIF_PARAM | LVIF_STATE, i};
@@ -269,7 +269,7 @@ void ReloadProfileView(HWND hDlg) {
 			lItem.state = LVIS_SELECTED | LVIS_FOCUSED;
 			rpos = i;
 		}
-		ListView_InsertItem(profile_list, &lItem);
+		LVInsertItemUtf8(profile_list, &lItem);
 	}
 	ListView_SetColumnWidth(profile_list, 0, LVSCW_AUTOSIZE);
 	ListView_EnsureVisible(profile_list, rpos, false);
@@ -559,11 +559,13 @@ BOOL CALLBACK TabProfilesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 					ReloadProfSettings(hDlg);
 				}
 			} break;
-			case LVN_ENDLABELEDIT:
+			case LVN_ENDLABELEDITA: case LVN_ENDLABELEDITW:
 			{
-				NMLVDISPINFO* sItem = (NMLVDISPINFO*) lParam;
-				if (prof && sItem->item.pszText) {
-					prof->name = sItem->item.pszText;
+				string newName;
+				int editIdx = -1;
+				LPARAM editParam = 0;
+				if (prof && LVGetEndEditTextUtf8(lParam, newName, editIdx, editParam)) {
+					prof->name = newName;
 					UpdateProfileList();
 					ReloadProfileView(hDlg);
 				}

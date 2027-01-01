@@ -184,7 +184,7 @@ void RedrawDevList() {
 	ListView_SetExtendedListViewStyle(dev_list, LVS_EX_FULLROWSELECT);
 	if (!ListView_GetColumnWidth(dev_list, 0)) {
 		LVCOLUMNA lCol{ LVCF_FMT, LVCFMT_LEFT };
-		ListView_InsertColumn(dev_list, 0, &lCol);
+		LVInsertColumnUtf8(dev_list, 0, &lCol);
 	}
 	for (auto i = conf->afx_dev.fxdevs.begin(); i != conf->afx_dev.fxdevs.end(); i++) {
 		int pos = (int)(i - conf->afx_dev.fxdevs.begin());
@@ -194,7 +194,7 @@ void RedrawDevList() {
 			lItem.state = LVIS_SELECTED | LVIS_FOCUSED;
 			rpos = pos;
 		}
-		ListView_InsertItem(dev_list, &lItem);
+		LVInsertItemUtf8(dev_list, &lItem);
 	}
 	ListView_SetColumnWidth(dev_list, 0, LVSCW_AUTOSIZE_USEHEADER);
 	ListView_EnsureVisible(dev_list, rpos, false);
@@ -633,13 +633,16 @@ BOOL CALLBACK TabDevicesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 					}
 				}
 			} break;
-			case LVN_ENDLABELEDIT:
+			case LVN_ENDLABELEDITA: case LVN_ENDLABELEDITW:
 			{
-				NMLVDISPINFO* sItem = (NMLVDISPINFO*)lParam;
-				if (sItem->item.pszText) {
-					activeDevice->name = sItem->item.pszText;
-					ListView_SetItem(GetDlgItem(hDlg, IDC_LIST_DEV), &sItem->item);
-					ListView_SetColumnWidth(GetDlgItem(hDlg, IDC_LIST_DEV), 0, LVSCW_AUTOSIZE);
+				string newName;
+				int editIdx = -1;
+				LPARAM editParam = 0;
+				if (LVGetEndEditTextUtf8(lParam, newName, editIdx, editParam)) {
+					activeDevice->name = newName;
+					HWND devList = GetDlgItem(hDlg, IDC_LIST_DEV);
+					LVSetItemTextUtf8(devList, editIdx, 0, newName.c_str());
+					ListView_SetColumnWidth(devList, 0, LVSCW_AUTOSIZE);
 					return true;
 				}
 				else
@@ -691,7 +694,7 @@ void UpdateSavedDevices(HWND hDlg) {
 	ListView_SetExtendedListViewStyle(list, LVS_EX_CHECKBOXES | LVS_EX_LABELTIP | LVS_EX_FULLROWSELECT);
 	if (!ListView_GetColumnWidth(list, 0)) {
 		LVCOLUMNA lCol{ LVCF_FMT, LVCFMT_LEFT };
-		ListView_InsertColumn(list, 0, &lCol);
+		LVInsertColumnUtf8(list, 0, &lCol);
 	}
 	for (int i = 0; i < csv_devs.size(); i++) {
 		LVITEMA lItem{ LVIF_TEXT | LVIF_PARAM | LVIF_STATE, i };
@@ -701,7 +704,7 @@ void UpdateSavedDevices(HWND hDlg) {
 			lItem.state = 0x2000;
 		else
 			lItem.state = 0x1000;
-		ListView_InsertItem(list, &lItem);
+		LVInsertItemUtf8(list, &lItem);
 	}
 
 	ListView_SetColumnWidth(list, 0, LVSCW_AUTOSIZE_USEHEADER);

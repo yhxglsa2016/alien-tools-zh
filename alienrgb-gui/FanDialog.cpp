@@ -197,18 +197,18 @@ BOOL CALLBACK TabFanDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam
             for (int i = 0; i < mon->sensorSize; i++) {
                 WORD sid = mon->acpi->sensors[i].sid;
                 name = to_string(mon->senValues[sid]) + " (" + to_string(mon->maxTemps[sid]) + ")";
-                ListView_SetItemText(tempList, i, 0, (LPSTR)name.c_str());
+                LVSetItemTextUtf8(tempList, i, 0, name.c_str());
                 name = fan_conf->GetSensorName(&mon->acpi->sensors[i]);
-                ListView_SetItemText(tempList, i, 1, (LPSTR)name.c_str());
+                LVSetItemTextUtf8(tempList, i, 1, name.c_str());
             }
             RECT cArea;
             GetClientRect(tempList, &cArea);
-            ListView_SetColumnWidth(tempList, 0, LVSCW_AUTOSIZE);
+            ListView_SetColumnWidth(tempList, 0, LVSCW_AUTOSIZE_USEHEADER);
             ListView_SetColumnWidth(tempList, 1, cArea.right - ListView_GetColumnWidth(tempList, 0));
         }
         for (int i = 0; i < mon->fansize; i++) {
             name = GetFanName(i);
-            ListView_SetItemText(fanList, i, 0, (LPSTR)name.c_str());
+            LVSetItemTextUtf8(fanList, i, 0, name.c_str());
         }
         DrawFan();
     } break;

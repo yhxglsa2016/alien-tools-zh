@@ -53,7 +53,7 @@ void RebuildEventList(HWND hDlg) {
 
 	if (!ListView_GetColumnWidth(eff_list, 0)) {
 		LVCOLUMNA lCol{ LVCF_FMT, LVCFMT_LEFT };
-		ListView_InsertColumn(eff_list, 0, &lCol);
+		LVInsertColumnUtf8(eff_list, 0, &lCol);
 		ListView_SetColumnWidth(eff_list, 0, LVSCW_AUTOSIZE_USEHEADER);
 	}
 	ev = NULL;
@@ -73,7 +73,7 @@ void RebuildEventList(HWND hDlg) {
 			//if (i == eventID) {
 			//	lItem.state = LVIS_SELECTED | LVIS_FOCUSED;
 			//}
-			ListView_InsertItem(eff_list, &lItem);
+			LVInsertItemUtf8(eff_list, &lItem);
 		}
 	}
 	CheckDlgButton(hDlg, IDC_CHECK_NOEVENT, activeMapping && activeMapping->fromColor ? BST_CHECKED : BST_UNCHECKED);

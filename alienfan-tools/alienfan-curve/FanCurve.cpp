@@ -333,7 +333,7 @@ void ReloadFanView(HWND list) {
     ListView_SetExtendedListViewStyle(list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
     if (!ListView_GetColumnWidth(list, 0)) {
         LVCOLUMNA lCol{ LVCF_FMT, LVCFMT_LEFT };
-        ListView_InsertColumn(list, 0, &lCol);
+        LVInsertColumnUtf8(list, 0, &lCol);
     }
     for (int i = 0; i < mon->fansize; i++) {
         LVITEMA lItem{ LVIF_TEXT | LVIF_STATE, i};
@@ -342,7 +342,7 @@ void ReloadFanView(HWND list) {
         if (i == fan_conf->lastSelectedFan) {
             lItem.state = LVIS_SELECTED | LVIS_FOCUSED;
         }
-        ListView_InsertItem(list, &lItem);
+        LVInsertItemUtf8(list, &lItem);
     }
     ListView_SetColumnWidth(list, 0, LVSCW_AUTOSIZE_USEHEADER);
 }
@@ -364,10 +364,10 @@ void ReloadTempView(HWND list) {
     ListView_SetExtendedListViewStyle(list, LVS_EX_CHECKBOXES | LVS_EX_GRIDLINES | LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP | LVS_EX_DOUBLEBUFFER);
     if (!ListView_GetColumnWidth(list, 1)) {
         LVCOLUMNA lCol{ LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM, LVCFMT_LEFT, 100, (LPSTR)"温度" };
-        ListView_InsertColumn(list, 0, &lCol);
+        LVInsertColumnUtf8(list, 0, &lCol);
         lCol.pszText = (LPSTR)"名称";
         lCol.iSubItem = 1;
-        ListView_InsertColumn(list, 1, &lCol);
+        LVInsertColumnUtf8(list, 1, &lCol);
     }
     auto fanControls = fan_conf->GetFanBlocks();
     for (int i = 0; i < mon->sensorSize; i++) {
@@ -380,9 +380,9 @@ void ReloadTempView(HWND list) {
             lItem.state = LVIS_SELECTED;
             rpos = i;
         }
-        ListView_InsertItem(list, &lItem);
+        LVInsertItemUtf8(list, &lItem);
         name = fan_conf->GetSensorName(&mon->acpi->sensors[i]);
-        ListView_SetItemText(list, i, 1, (LPSTR)name.c_str());
+        LVSetItemTextUtf8(list, i, 1, name.c_str());
         for (auto sc = fanControls->begin(); sc != fanControls->end(); sc++)
             if (sc->first == sid && sc->second.active) {
                 ListView_SetCheckState(list, i, true);
@@ -391,7 +391,7 @@ void ReloadTempView(HWND list) {
     }
     RECT cArea;
     GetClientRect(list, &cArea);
-    ListView_SetColumnWidth(list, 0, LVSCW_AUTOSIZE);
+    ListView_SetColumnWidth(list, 0, LVSCW_AUTOSIZE_USEHEADER);
     ListView_SetColumnWidth(list, 1, cArea.right - ListView_GetColumnWidth(list, 0));
     ListView_EnsureVisible(list, rpos, false);
     fanUpdateBlock = false;
@@ -399,9 +399,9 @@ void ReloadTempView(HWND list) {
 
 void TempUIEvent(NMLVDISPINFO* lParam, HWND tempList) {
     switch (lParam->hdr.code) {
-    case LVN_BEGINLABELEDIT: {
+    case LVN_BEGINLABELEDITA: case LVN_BEGINLABELEDITW: {
         KillTimer(GetParent(tempList), 0);
-        Edit_SetText(ListView_GetEditControl(tempList), fan_conf->GetSensorName(&mon->acpi->sensors[lParam->item.iItem]).c_str());
+        SetWindowTextW(ListView_GetEditControl(tempList), Utf8ToWide(fan_conf->GetSensorName(&mon->acpi->sensors[lParam->item.iItem]).c_str()).c_str());
     } break;
     case LVN_ITEMACTIVATE: case NM_RETURN:
     {
@@ -410,10 +410,13 @@ void TempUIEvent(NMLVDISPINFO* lParam, HWND tempList) {
         ListView_GetSubItemRect(tempList, pos, 1, LVIR_BOUNDS, &rect);
         SetWindowPos(ListView_EditLabel(tempList, pos), HWND_TOP, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, 0);
     } break;
-    case LVN_ENDLABELEDIT:
+    case LVN_ENDLABELEDITA: case LVN_ENDLABELEDITW:
     {
-        if (lParam->item.pszText) {
-            fan_conf->sensors[(WORD)lParam->item.lParam] = lParam->item.pszText;
+        string newName;
+        int editIdx = -1;
+        LPARAM editParam = 0;
+        if (LVGetEndEditTextUtf8((LPARAM)lParam, newName, editIdx, editParam)) {
+            fan_conf->sensors[(WORD)editParam] = newName;
             ReloadTempView(tempList);
         }
         SetTimer(GetParent(tempList), 0, fan_conf->pollingRate, NULL);

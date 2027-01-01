@@ -1,5 +1,6 @@
 #include "alienrgb-gui.h"
 #include "FXHelper.h"
+#include "Common.h"
 
 //extern HWND CreateToolTip(HWND hwndParent, HWND oldTip);
 //extern void SetSlider(HWND tt, int value);
@@ -410,7 +411,8 @@ BOOL CALLBACK TabGrid(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
                     AlienRGB_SDK::Afx_light* lgh = conf->afx_dev.GetMappingByID(LOWORD(gridVal), HIWORD(gridVal));
                     if (lgh) {
                         SetBkMode(ditem->hDC, TRANSPARENT);
-                        DrawText(ditem->hDC, lgh->name.c_str(), -1, &ditem->rcItem, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOCLIP);
+                        wstring wname = Utf8ToWide(lgh->name.c_str());
+                        DrawTextW(ditem->hDC, wname.c_str(), -1, &ditem->rcItem, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOCLIP);
                     }
                 }
             }

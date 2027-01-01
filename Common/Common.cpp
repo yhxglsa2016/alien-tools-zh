@@ -126,6 +126,92 @@ void ResetDPIScale(LPWSTR cmdLine) {
 	}
 }
 
+wstring Utf8ToWide(const char* src) {
+	if (!src || !src[0]) return L"";
+	int len = (int)strlen(src);
+	int wlen = MultiByteToWideChar(CP_UTF8, 0, src, len, NULL, 0);
+	if (wlen <= 0) return L"";
+	wstring wbuf((size_t)wlen, L'\0');
+	MultiByteToWideChar(CP_UTF8, 0, src, len, &wbuf[0], wlen);
+	return wbuf;
+}
+
+string WideToUtf8(const wchar_t* src) {
+	if (!src || !src[0]) return "";
+	int len = (int)wcslen(src);
+	int ulen = WideCharToMultiByte(CP_UTF8, 0, src, len, NULL, 0, NULL, NULL);
+	if (ulen <= 0) return "";
+	string u8((size_t)ulen, '\0');
+	WideCharToMultiByte(CP_UTF8, 0, src, len, &u8[0], ulen, NULL, NULL);
+	return u8;
+}
+
+int LVInsertColumnUtf8(HWND hwnd, int col, const LVCOLUMNA* colA) {
+	SendMessageW(hwnd, CCM_SETUNICODEFORMAT, TRUE, 0);
+	LVCOLUMNW colW{};
+	colW.mask = colA->mask;
+	colW.fmt = colA->fmt;
+	colW.cx = colA->cx;
+	colW.iSubItem = colA->iSubItem;
+	colW.iImage = colA->iImage;
+	colW.iOrder = colA->iOrder;
+	wstring wtext;
+	if ((colA->mask & LVCF_TEXT) && colA->pszText) {
+		wtext = Utf8ToWide(colA->pszText);
+		colW.pszText = (LPWSTR)wtext.c_str();
+		colW.cchTextMax = (int)wtext.size() + 1;
+	}
+	return (int)SendMessageW(hwnd, LVM_INSERTCOLUMNW, (WPARAM)col, (LPARAM)&colW);
+}
+
+int LVInsertItemUtf8(HWND hwnd, const LVITEMA* itemA) {
+	LVITEMW itemW{};
+	itemW.mask = itemA->mask;
+	itemW.iItem = itemA->iItem;
+	itemW.iSubItem = itemA->iSubItem;
+	itemW.state = itemA->state;
+	itemW.stateMask = itemA->stateMask;
+	itemW.iImage = itemA->iImage;
+	itemW.lParam = itemA->lParam;
+	itemW.iIndent = itemA->iIndent;
+	wstring wtext;
+	if ((itemA->mask & LVIF_TEXT) && itemA->pszText && itemA->pszText != LPSTR_TEXTCALLBACKA) {
+		wtext = Utf8ToWide(itemA->pszText);
+		itemW.pszText = (LPWSTR)wtext.c_str();
+		itemW.cchTextMax = (int)wtext.size() + 1;
+	}
+	return (int)SendMessageW(hwnd, LVM_INSERTITEMW, 0, (LPARAM)&itemW);
+}
+
+void LVSetItemTextUtf8(HWND hwnd, int row, int col, const char* text) {
+	wstring wtext = Utf8ToWide(text);
+	LVITEMW itemW{};
+	itemW.iSubItem = col;
+	itemW.pszText = (LPWSTR)wtext.c_str();
+	SendMessageW(hwnd, LVM_SETITEMTEXTW, (WPARAM)row, (LPARAM)&itemW);
+}
+
+bool LVGetEndEditTextUtf8(LPARAM lParam, string& outText, int& outItem, LPARAM& outLParam) {
+	NMHDR* hdr = (NMHDR*)lParam;
+	if (hdr->code == LVN_ENDLABELEDITW) {
+		NMLVDISPINFOW* sItem = (NMLVDISPINFOW*)lParam;
+		if (!sItem->item.pszText) return false;
+		outText = WideToUtf8(sItem->item.pszText);
+		outItem = sItem->item.iItem;
+		outLParam = sItem->item.lParam;
+		return true;
+	}
+	if (hdr->code == LVN_ENDLABELEDITA) {
+		NMLVDISPINFOA* sItem = (NMLVDISPINFOA*)lParam;
+		if (!sItem->item.pszText) return false;
+		outText = sItem->item.pszText;
+		outItem = sItem->item.iItem;
+		outLParam = sItem->item.lParam;
+		return true;
+	}
+	return false;
+}
+
 static void CopyUtf8Safe(char* dst, size_t cap, const string& src) {
 	if (!cap) return;
 	size_t n = src.size() < cap - 1 ? src.size() : cap - 1;
@@ -319,12 +405,12 @@ void CreateToolTip(HWND hwndParent, HWND& oldTip)
 	// Create a tool tip.
 	if (oldTip) DestroyWindow(oldTip);
 
-	oldTip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, NULL,
+	oldTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL,
 		WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
 		0, 0, 0, 0, hwndParent, NULL, hInst, NULL);
-	TOOLINFO ti{ sizeof(TOOLINFO), TTF_SUBCLASS | TTF_TRANSPARENT, hwndParent };
+	TOOLINFOW ti{ sizeof(TOOLINFOW), TTF_SUBCLASS | TTF_TRANSPARENT, hwndParent };
 	GetClientRect(hwndParent, &ti.rect);
-	SendMessage(oldTip, TTM_ADDTOOL, 0, (LPARAM)&ti);
+	SendMessageW(oldTip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
 }
 
 void CreateToolTip(HWND hwndParent, HWND& oldTip, int value)
@@ -336,10 +422,11 @@ void CreateToolTip(HWND hwndParent, HWND& oldTip, int value)
 
 HWND SetToolTip(HWND tt, string value) {
 	if (tt) {
-		TOOLINFO ti{ sizeof(TOOLINFO) };
-		SendMessage(tt, TTM_ENUMTOOLS, 0, (LPARAM)&ti);
-		ti.lpszText = (LPTSTR)value.c_str();
-		SendMessage(tt, TTM_SETTOOLINFO, 0, (LPARAM)&ti);
+		TOOLINFOW ti{ sizeof(TOOLINFOW) };
+		SendMessageW(tt, TTM_ENUMTOOLSW, 0, (LPARAM)&ti);
+		wstring wval = Utf8ToWide(value.c_str());
+		ti.lpszText = (LPWSTR)wval.c_str();
+		SendMessageW(tt, TTM_SETTOOLINFOW, 0, (LPARAM)&ti);
 		return ti.hwnd;
 	}
 	return NULL;

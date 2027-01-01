@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <ShlObj_core.h>
+#include <CommCtrl.h>
 
 using namespace std;
 
@@ -26,6 +27,12 @@ void UpdateCombo(HWND ctrl, const string* items, int sel = 0, vector<int> val = 
 void UpdateCombo(HWND ctrl, const char* items[], int sel = 0, const int val[] = NULL);
 void ShowNotification(NOTIFYICONDATA* niData, string title, string message);
 bool UpdateTrayTip(NOTIFYICONDATA* niData, const string& tip, bool allowAdd = false);
+wstring Utf8ToWide(const char* src);
+string WideToUtf8(const wchar_t* src);
+int LVInsertColumnUtf8(HWND hwnd, int col, const LVCOLUMNA* colA);
+int LVInsertItemUtf8(HWND hwnd, const LVITEMA* itemA);
+void LVSetItemTextUtf8(HWND hwnd, int row, int col, const char* text);
+bool LVGetEndEditTextUtf8(LPARAM lParam, string& outText, int& outItem, LPARAM& outLParam);
 void SetBitMask(WORD& val, WORD mask, bool state);
 bool AddTrayIcon(NOTIFYICONDATA* iconData, bool needCheck);
 INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam);

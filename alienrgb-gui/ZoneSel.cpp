@@ -18,9 +18,9 @@ void UpdateZoneList() {
 	ListView_SetExtendedListViewStyle(zone_list, LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP | LVS_EX_DOUBLEBUFFER);
 	if (!ListView_GetColumnWidth(zone_list, 0)) {
 		LVCOLUMNA lCol{ LVCF_FMT, LVCFMT_LEFT };
-		ListView_InsertColumn(zone_list, 0, &lCol);
+		LVInsertColumnUtf8(zone_list, 0, &lCol);
 		lCol.fmt = LVCFMT_RIGHT;
-		ListView_InsertColumn(zone_list, 1, &lCol);
+		LVInsertColumnUtf8(zone_list, 1, &lCol);
 	}
 	for (auto i = conf->activeProfile->lightsets.begin(); i < conf->activeProfile->lightsets.end(); i++) {
 		AlienRGB_SDK::Afx_group* grp = conf->FindCreateGroup(i->group);
@@ -41,8 +41,8 @@ void UpdateZoneList() {
 			lItem.state = LVIS_SELECTED | LVIS_FOCUSED;
 			rpos = pos;
 		}
-		ListView_InsertItem(zone_list, &lItem);
-		ListView_SetItemText(zone_list, pos, 1, (LPSTR)name.c_str());
+		LVInsertItemUtf8(zone_list, &lItem);
+		LVSetItemTextUtf8(zone_list, pos, 1, name.c_str());
 		pos++;
 	}
 	RECT cArea;
@@ -252,12 +252,14 @@ BOOL CALLBACK ZoneSelectionDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM
 						}
 				}
 			} break;
-			case LVN_ENDLABELEDIT:
+			case LVN_ENDLABELEDITA: case LVN_ENDLABELEDITW:
 			{
-				NMLVDISPINFO* sItem = (NMLVDISPINFO*)lParam;
-				if (sItem->item.pszText) {
-					FindCreateMappingGroup()->name = sItem->item.pszText;
-					ListView_SetItem(((NMHDR*)lParam)->hwndFrom, &sItem->item);
+				string newName;
+				int editIdx = -1;
+				LPARAM editParam = 0;
+				if (LVGetEndEditTextUtf8(lParam, newName, editIdx, editParam)) {
+					FindCreateMappingGroup()->name = newName;
+					LVSetItemTextUtf8(((NMHDR*)lParam)->hwndFrom, editIdx, 0, newName.c_str());
 					RECT cArea;
 					GetClientRect(((NMHDR*)lParam)->hwndFrom, &cArea);
 					ListView_SetColumnWidth(((NMHDR*)lParam)->hwndFrom, 1, LVSCW_AUTOSIZE);
