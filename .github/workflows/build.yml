@@ -111,18 +111,47 @@ jobs:
           Write-Host "=== Staged files ==="
           Get-ChildItem -Recurse $stage | Format-Table FullName, Length
 
-          Compress-Archive -Path "$stage\*" -DestinationPath "dist\alien-tools-zh-x64.zip" -Force
+          $zipPath = "dist\alien-tools-zh-x64.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force
+
+          $hashLines = @()
+          $zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash
+          $hashLines += "$zipHash  alien-tools-zh-x64.zip"
+          Get-ChildItem -Recurse -File $stage -Include *.exe,*.dll | Sort-Object FullName | ForEach-Object {
+            $rel = $_.FullName.Substring((Resolve-Path $stage).Path.Length + 1).Replace('\', '/')
+            $h = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash
+            $hashLines += "$h  $rel"
+          }
+          $hashLines | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding UTF8
+
+          Write-Host "=== SHA-256 Checksums ==="
+          $hashLines | ForEach-Object { Write-Host $_ }
+
+          if ($env:GITHUB_STEP_SUMMARY) {
+            "### 构建产物 SHA-256 校验值" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            '```text' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            $hashLines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: alien-tools-zh-x64
-          path: dist/alien-tools-zh-x64.zip
+          path: |
+            dist/alien-tools-zh-x64.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Create GitHub Release (on tag)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/alien-tools-zh-x64.zip
+          files: |
+            dist/alien-tools-zh-x64.zip
+            dist/SHA256SUMS.txt
           generate_release_notes: true
+          body: |
+            > **声明**：本版本为第三方社区简体中文汉化版（基于 [T-Troll/alien-tools](https://github.com/T-Troll/alien-tools)），与原作者及 Dell/Alienware 官方无隶属关系。所有程序均由 GitHub Actions 云端透明编译生成，下载后请对照 `SHA256SUMS.txt` 校验文件完整性；如遇杀毒软件误报请添加目录白名单。
+            >
+            > **系统要求**：Windows 10 1903 及以上（64 位）/ Windows 11。升级前建议运行 `alien-config.cmd backup` 备份注册表配置。

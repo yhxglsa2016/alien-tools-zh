@@ -1,32 +1,44 @@
 ---
-name: Bug report
-about: Create a report to help us improve
-title: ''
+name: 问题反馈 / 汉化纠错 (Bug Report)
+about: 反馈程序 Bug、汉化错漏、界面截断或中文乱码问题
+title: '[Bug] '
 labels: ''
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+> **提示**：
+> - 若为 **汉化翻译问题、按钮文字截断、中文乱码或本仓库构建包问题**，请直接在此提交。
+> - 若为 **底层硬件适配或上游原版也存在的 Bug**，欢迎在此记录的同时参考上游仓库 [T-Troll/alien-tools](https://github.com/T-Troll/alien-tools/issues)。
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**问题类型**（请保留适用项，删除其余项）
+- [ ] 汉化错漏 / 界面排版截断 / 中文乱码
+- [ ] 灯光控制异常 (`alienrgb-gui` / `alienrgb-cli` / `LightFX`)
+- [ ] 风扇或电源控制异常 (`alienfan-gui` / `alienfan-cli`)
+- [ ] 系统监控异常 (`alien-mon`)
+- [ ] 构建或运行环境问题
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**问题描述**
+请清晰、简洁地描述您遇到的问题。
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**复现步骤**
+1. 打开 '...'
+2. 点击 '....'
+3. 操作 '....'
+4. 出现错误或异常表现
 
-**System (please complete the following information):**
- - Model: [e.g. AlienWare m15R3]
- - Model details: [e.g. per-key rgb keyboard]
- - OS: [e.g. Windows 11 stable]
+**预期结果**
+请描述您期望程序产生的正常行为。
 
-**Additional context**
-Add any other context about the problem here.
+**界面截图**
+如果涉及 UI 截断、乱码或报错弹窗，请附上截图以便快速定位。
+
+**设备与系统信息（请务必填写）**
+- 电脑 / 外设型号：[例如：Alienware m15 R6 / Dell G15 5520]
+- 灯光硬件详情：[例如：单键 RGB 键盘 / 4 区背光键盘]
+- 操作系统版本：[例如：Windows 11 24H2 简体中文版]
+- 使用的版本 / 构建号：[例如：v10.2.1-zh.1 或 Actions Run ID]
+- 是否安装了官方 AWCC：[是 / 否]
+
+**补充信息**
+其他有助于排查问题的日志或说明。

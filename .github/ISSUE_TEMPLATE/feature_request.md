@@ -1,25 +1,26 @@
 ---
-name: Feature request
-about: Suggest an idea for this project
-title: ''
+name: 功能建议 / 译文优化 (Feature Request)
+about: 提出新功能想法或更贴合国人习惯的译文改进建议
+title: '[建议] '
 labels: ''
 assignees: ''
 
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+**建议类型**
+- [ ] 译文措辞优化 / 术语统一
+- [ ] 中文文档 / 使用指南补充
+- [ ] 功能增强 / 构建打包改进
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+**需求背景**
+请描述您希望解决的问题或使用痛点。例如：某个术语翻译不够直观，或在某场景下操作不便。
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+**期望方案**
+请描述您希望的改进效果或推荐译法（如涉及界面文案，最好注明所在窗口/选项卡位置）。
 
-**System (please complete the following information):**
- - Model: [e.g. AlienWare m15R3]
- - Model details: [e.g. per-key rgb keyboard]
- - OS: [e.g. Windows 11 stable]
+**设备与系统信息**
+- 电脑 / 外设型号：[例如：Alienware m16 R2]
+- 操作系统版本：[例如：Windows 11 24H2]
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+**补充说明或截图**
+其他相关上下文、参考截图等。
