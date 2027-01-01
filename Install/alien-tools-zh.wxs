@@ -58,43 +58,43 @@
 
   <Fragment>
     <ComponentGroup Id="RootComponents" Directory="INSTALLFOLDER">
-      <Component Id="CmpAlienRgbGui">
+      <Component Id="CmpAlienRgbGui" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E01">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienrgb-gui.exe" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileAlienRgbGui" Source="$(var.StageDir)\alienrgb-gui.exe" KeyPath="no" />
         <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
       </Component>
-      <Component Id="CmpAlienFanGui">
+      <Component Id="CmpAlienFanGui" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E02">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienfan-gui.exe" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileAlienFanGui" Source="$(var.StageDir)\alienfan-gui.exe" KeyPath="no" />
       </Component>
-      <Component Id="CmpAlienMon">
+      <Component Id="CmpAlienMon" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E03">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alien-mon.exe" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileAlienMon" Source="$(var.StageDir)\alien-mon.exe" KeyPath="no" />
       </Component>
-      <Component Id="CmpAlienRgbCli">
+      <Component Id="CmpAlienRgbCli" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E04">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienrgb-cli.exe" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileAlienRgbCli" Source="$(var.StageDir)\alienrgb-cli.exe" KeyPath="no" />
       </Component>
-      <Component Id="CmpAlienFanCli">
+      <Component Id="CmpAlienFanCli" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E05">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alienfan-cli.exe" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileAlienFanCli" Source="$(var.StageDir)\alienfan-cli.exe" KeyPath="no" />
       </Component>
-      <Component Id="CmpAlienConfigCmd">
+      <Component Id="CmpAlienConfigCmd" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E06">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="alien-config.cmd" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileAlienConfigCmd" Source="$(var.StageDir)\alien-config.cmd" KeyPath="no" />
       </Component>
-      <Component Id="CmpReadme">
+      <Component Id="CmpReadme" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E07">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="README.md" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileReadme" Source="$(var.StageDir)\README.md" KeyPath="no" />
       </Component>
-      <Component Id="CmpLicense">
+      <Component Id="CmpLicense" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E08">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="LICENSE" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileLicense" Source="$(var.StageDir)\LICENSE" KeyPath="no" />
       </Component>
     </ComponentGroup>
 
     <ComponentGroup Id="MappingsComponents" Directory="MappingsDir">
-      <Component Id="CmpDevicesCsv">
+      <Component Id="CmpDevicesCsv" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E09">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="Mappings_devices.csv" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileDevicesCsv" Source="$(var.StageDir)\Mappings\devices.csv" KeyPath="no" />
         <RemoveFolder Id="RemoveMappingsDir" On="uninstall" />
@@ -102,7 +102,7 @@
     </ComponentGroup>
 
     <ComponentGroup Id="DptfComponents" Directory="DptfDir">
-      <Component Id="CmpDptfFiles">
+      <Component Id="CmpDptfFiles" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E0A">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="DPTF" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileDptfRemoteUi" Source="$(var.StageDir)\DPTF\remoteui.dvx" KeyPath="no" />
         <File Id="FileDptfStartup" Source="$(var.StageDir)\DPTF\startup.dvx" KeyPath="no" />
@@ -111,13 +111,13 @@
     </ComponentGroup>
 
     <ComponentGroup Id="LightFXComponents">
-      <Component Id="CmpLightFXX64" Directory="LightFXX64Dir">
+      <Component Id="CmpLightFXX64" Directory="LightFXX64Dir" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E0B">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="LightFX_x64" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileLightFXX64" Source="$(var.StageDir)\LightFX\x64\LightFX.dll" KeyPath="no" />
         <RemoveFolder Id="RemoveLightFXX64Dir" On="uninstall" />
         <RemoveFolder Id="RemoveLightFXDir" Directory="LightFXDir" On="uninstall" />
       </Component>
-      <Component Id="CmpLightFXX86" Directory="LightFXX86Dir">
+      <Component Id="CmpLightFXX86" Directory="LightFXX86Dir" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E0C">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="LightFX_x86" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileLightFXX86" Source="$(var.StageDir)\LightFX\x86\LightFX.dll" KeyPath="no" />
         <RemoveFolder Id="RemoveLightFXX86Dir" On="uninstall" />
@@ -125,7 +125,7 @@
     </ComponentGroup>
 
     <ComponentGroup Id="DocComponents" Directory="DocDir">
-      <Component Id="CmpDocFiles">
+      <Component Id="CmpDocFiles" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E0D">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="Doc" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FileDocAlienMon" Source="$(var.StageDir)\Doc\alien-mon.md" KeyPath="no" />
         <File Id="FileDocAlienFanCli" Source="$(var.StageDir)\Doc\alienfan-cli.md" KeyPath="no" />
@@ -138,7 +138,7 @@
     </ComponentGroup>
 
     <ComponentGroup Id="ShortcutComponents" Directory="ApplicationProgramsFolder">
-      <Component Id="CmpStartMenuShortcuts">
+      <Component Id="CmpStartMenuShortcuts" Guid="6F1A4B20-3C8E-4D19-9E71-1A2B3C4D5E0E">
         <RegistryValue Root="HKCU" Key="Software\AlienToolsZh\Installer" Name="StartMenuShortcuts" Type="integer" Value="1" KeyPath="yes" />
         <Shortcut Id="ShortcutAlienRgbGui"
                   Name="AlienRGB 灯光与控制中心"
