@@ -1,27 +1,31 @@
 @echo off
-echo Usage: alien-config [command]
-echo Commands are:
-echo 	backup  - save registry config to files. 4 config file will be created into current folder.
-echo 	restore - load config files back to registry.
-echo 	delete  - remove all tools configuration from registry.
+chcp 65001 >nul
+if "%~1"=="" (
+	echo 用法: alien-config [命令]
+	echo 可用命令:
+	echo 	backup  - 将注册表配置备份到当前目录（会生成 4 个 .reg 配置文件）。
+	echo 	restore - 将当前目录的配置文件恢复到注册表。
+	echo 	delete  - 从注册表中删除所有 Alien Tools 配置。
+	goto :eof
+)
 
-echo Doing %1...
-if %1% EQU backup (
+echo 正在执行 %1...
+if "%~1"=="backup" (
 	reg export HKCU\Software\Alienfx_SDK afx-lights.reg
 	reg export HKCU\Software\Alienfan afx-fans.reg
 	reg export HKCU\Software\Alienfxgui afx-gui.reg
 	reg export HKCU\Software\Alienfxmon afx-mon.reg
 )
-if %1% EQU restore (
+if "%~1"=="restore" (
 	reg import afx-lights.reg
 	reg import afx-fans.reg
 	reg import afx-gui.reg
 	reg import afx-mon.reg
 )
-if %1% EQU delete (
+if "%~1"=="delete" (
 	reg delete HKCU\Software\Alienfx_SDK
 	reg delete HKCU\Software\Alienfan
 	reg delete HKCU\Software\Alienfxgui
 	reg delete HKCU\Software\Alienfxmon
 )
-echo Done.
+echo 完成。

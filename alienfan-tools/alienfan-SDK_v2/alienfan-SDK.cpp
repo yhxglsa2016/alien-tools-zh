@@ -103,7 +103,7 @@ namespace AlienFan_SDK {
 							}
 						}
 						else {
-							lname = name + " sensor " + to_string(senID);
+							lname = name + " 传感器 " + to_string(senID);
 						}
 						i->Get(valuePath, 0, &cTemp, 0, 0);
 						if (type == 2 || cTemp.intVal > 0 || cTemp.fltVal > 0)
@@ -202,7 +202,7 @@ namespace AlienFan_SDK {
 #ifdef _TRACE_
 										printf("Sensor ID=%x found\n", funcID);
 #endif
-										sensors.push_back({ { vkind, 1 }, sensors.size() < 3 ? temp_names[sensors.size()] : "Sensor #" + to_string(sensors.size()) });
+										sensors.push_back({ { vkind, 1 }, sensors.size() < 3 ? temp_names[sensors.size()] : "传感器 #" + to_string(sensors.size()) });
 									}
 								}
 

@@ -1,0 +1,9 @@
+<Project>
+  <Target Name="InjectUtf8Manifest" BeforeTargets="Manifest" Condition="'$(ConfigurationType)'=='Application'">
+    <ItemGroup>
+      <Manifest>
+        <AdditionalManifestFiles>$(MSBuildThisFileDirectory)Common\utf8.manifest</AdditionalManifestFiles>
+      </Manifest>
+    </ItemGroup>
+  </Target>
+</Project>

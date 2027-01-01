@@ -75,7 +75,7 @@ void ConfigFan::Load() {
 		}
 	}
 	// manual mode always available
-	powers[0] = "Manual";
+	powers[0] = "手动";
 	for (int vindex = 0; lend = GetRegData(keyPowers, vindex, name, &inarray); vindex++) {
 		if (sscanf_s(name, "Power-%hd", &fid) == 1) { // Power names
 			powers[(byte)fid] = GetRegString(inarray, lend);
@@ -141,14 +141,14 @@ void ConfigFan::Save() {
 
 string ConfigFan::GetPowerName(vector<byte>* powers, int index) {
 	if (index < 0 || index >= powers->size())
-		return string(index < 0 ? "Unknown" : "G-Mode");
+		return string(index < 0 ? "未知" : "G-Mode");
 	else
 		return GetPowerName(powers->at(index));
 }
 
 string ConfigFan::GetPowerName(int index) {
 	if (powers[index].empty())
-		powers[index] = "Level " + to_string(index);
+		powers[index] = "挡位 " + to_string(index);
 	return powers[index];
 }
 

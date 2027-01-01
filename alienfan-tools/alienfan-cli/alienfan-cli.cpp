@@ -1,4 +1,5 @@
 #define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <stdio.h>
 #include <vector>
@@ -27,18 +28,18 @@ fan_overboost bestBoostPoint;
 
 bool CheckArgs(size_t minArgs, size_t maxZeroArg, bool print = true) {
     if (minArgs > args.size()) {
-        if (print) printf("%s: Incorrect arguments count (at least %zd needed)\n", command.c_str(), minArgs);
+        if (print) printf("%s: 参数数量不足 (至少需要 %zd 个参数)\n", command.c_str(), minArgs);
     }
     else
         if (args.size() && (maxZeroArg <= args[0].num || args[0].num < 0))
-            printf("%s: Incorrect argument value %d (should be in [0..%zd])\n", command.c_str(), args[0].num, maxZeroArg - 1);
+            printf("%s: 参数值无效 %d (有效范围 [0..%zd])\n", command.c_str(), args[0].num, maxZeroArg - 1);
         else
             return true;
     return false;
 }
 
 int SetFanSteady(byte fanID, byte boost, bool downtrend = false) {
-    printf("Probing Fan#%d at boost %d: ", fanID, boost);
+    printf("正在探测风扇 #%d (增益 %d): ", fanID, boost);
     acpi.SetFanBoost(fanID, boost);
     // Check the trend...
     int pRpm, maxRPM, bRpm = acpi.GetFanRPM(fanID), fRpm;
@@ -50,18 +51,18 @@ int SetFanSteady(byte fanID, byte boost, bool downtrend = false) {
         Sleep(3000);
         fRpm = acpi.GetFanRPM(fanID);
         //printf("\rProbing Fan#%d at boost %d: %4d-%4d-%4d (%+d, %+d)        ", bestBoostPoint.fanID, boost, pRpm, bRpm, fRpm, bRpm - pRpm, fRpm - bRpm);
-        printf("\rProbing Fan#%d at boost %d: %4d (%+d)   \r", fanID, boost, fRpm, fRpm - bRpm);
+        printf("\r正在探测风扇 #%d (增益 %d): %4d (%+d)   \r", fanID, boost, fRpm, fRpm - bRpm);
         maxRPM = max(bRpm, fRpm);
         bestBoostPoint.maxRPM = max(bestBoostPoint.maxRPM, maxRPM);
     } while ((fRpm > bRpm || bRpm < pRpm || fRpm != pRpm) && (!downtrend || !(fRpm < bRpm && bRpm < pRpm)));
-    printf("Probing Fan#%d at boost %d done, %d RPM ", fanID, boost, maxRPM);
+    printf("风扇 #%d (增益 %d) 探测完成，%d RPM ", fanID, boost, maxRPM);
     return maxRPM;
 }
 
 void CheckFanOverboost(byte num, byte boost) {
     int rpm = acpi.GetFanRPM(num), cSteps = 8,
         oldBoost = acpi.GetFanBoost(num), downScale, crpm;
-    printf("Checking Fan#%d:\n", num);
+    printf("正在检测风扇 #%d:\n", num);
     bestBoostPoint = { (byte)boost, (WORD)rpm };
     SetFanSteady(num, boost);
     if (boost == 100) {
@@ -74,13 +75,13 @@ void CheckFanOverboost(byte num, byte boost) {
                 rpm = bestBoostPoint.maxRPM;
                 cSteps = steps;
                 bestBoostPoint.maxBoost = boost;
-                printf("(New best: %d @ %d RPM)\n", boost, bestBoostPoint.maxRPM);
+                printf("(新最佳值: %d @ %d RPM)\n", boost, bestBoostPoint.maxRPM);
                 boost += steps;
             }
-            printf("(Skipped)\n");
+            printf("(已跳过)\n");
             boost = bestBoostPoint.maxBoost;
         }
-        printf("High check done, best %d @ %d RPM, starting low check:\n", bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
+        printf("上限检测完成，最佳值 %d @ %d RPM，开始回退精细检测:\n", bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
         // 100 rpm step patch
         downScale = (rpm / 100) * 100 == rpm ? 101 : 56;
         for (int steps = cSteps; steps; steps = steps >> 1) {
@@ -89,16 +90,16 @@ void CheckFanOverboost(byte num, byte boost) {
             while (boost >= 100 && SetFanSteady(num, boost) > bestBoostPoint.maxRPM - downScale) {
                 bestBoostPoint.maxBoost = boost;
                 boost -= steps;
-                printf("(New best: %d @ %d RPM)\n", bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
+                printf("(新最佳值: %d @ %d RPM)\n", bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
             }
             if (boost > 100) {
-                printf("(Step back)\n");
+                printf("(回退)\n");
                 boost = bestBoostPoint.maxBoost;
             }
         }
         bestBoostPoint.maxBoost = max(bestBoostPoint.maxBoost, 100);
     }
-    printf("Final boost - %d, %d RPM\n\n", bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
+    printf("最终增益 - %d, %d RPM\n\n", bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
     acpi.SetFanBoost(num, oldBoost);
     fan_conf.UpdateBoost(num, bestBoostPoint.maxBoost, bestBoostPoint.maxRPM);
     fan_conf.Save();
@@ -111,44 +112,46 @@ void PrintFanType(int index, int val, const char* type) {
     case 6: res = " GPU"; break;
     default: res = "";
     }
-    printf("Fan%s %d %s: %d\n", res, index, type, val);
+    printf("风扇%s %d %s: %d\n", res, index, type, val);
 }
 
 inline void Usage() {
-    printf("\nUsage: alienfan-cli command[=value{,value}] {command...}\n\
-Available commands: \n\
-rpm[=id]\t\t\tShow fan(s) RPM\n\
-maxrpm[=id]\t\t\tBIOS fan max. RPM\n\
-percent[=id]\t\t\tShow fan(s) RPM in percent of maximum\n\
-temp[=id]\t\t\tShow known temperature sensors values\n\
-unlock\t\t\t\tUnlock fan controls\n\
-getpower\t\t\tDisplay current power state\n\
-setpower=<power mode>\t\tSet CPU power to this mode\n\
-setperf=<ac>,<dc>\t\tSet CPU performance boost\n\
-getfans[=[fanID,]<mode>]\tShow fan boost level (0..100 - in percent) with selected mode\n\
-setfans=<fan1>[,<fanN>][,mode]\tSet fans boost level (0..100 - in percent) with selected mode\n\
-setover[=fanID[,boost]]\t\tSet overboost for selected fan to boost (manual or auto)\n\
-setgmode=<mode>\t\t\tSet G-mode on/off (1-on, 0-off)\n\
-gmode\t\t\t\tShow G-mode state\n\
-toggledisk\t\t\tToggle disk sensors\n\
-gettcc\t\t\t\tShow current TCC level\n\
-settcc=<level>\t\t\tSet TCC level\n\
-getxmp\t\t\t\tShow current memory XMP profile level\n\
-setxmp=<level>\t\t\tSet memory XMP profile level\n");
+    printf("\n用法: alienfan-cli 命令[=值{,值}] {命令...}\n\
+可用命令:\n\
+rpm[=id]\t\t\t显示风扇转速 (RPM)\n\
+maxrpm[=id]\t\t\t显示 BIOS 风扇最大转速 (RPM)\n\
+percent[=id]\t\t\t显示风扇转速百分比\n\
+temp[=id]\t\t\t显示已知温度传感器读数\n\
+unlock\t\t\t\t解锁风扇控制\n\
+getpower\t\t\t显示当前电源模式\n\
+setpower=<电源模式>\t\t设置电源模式\n\
+setperf=<插电>,<电池>\t\t设置 CPU 性能提升模式\n\
+getfans[=[风扇ID,]<模式>]\t显示风扇增益 (0..100 百分比)\n\
+setfans=<风扇1>[,<风扇N>][,模式]\t设置风扇增益 (0..100 百分比)\n\
+setover[=风扇ID[,增益]]\t\t检测或设置风扇最大超频增益 (手动或自动)\n\
+setgmode=<模式>\t\t\t开关 G-Mode (1-开启, 0-关闭)\n\
+gmode\t\t\t\t显示 G-Mode 状态\n\
+toggledisk\t\t\t开关硬盘温度传感器\n\
+gettcc\t\t\t\t显示当前 TCC 温度墙\n\
+settcc=<值>\t\t\t设置 TCC 温度墙\n\
+getxmp\t\t\t\t显示当前内存 XMP 配置挡位\n\
+setxmp=<挡位>\t\t\t设置内存 XMP 配置挡位\n");
 #ifndef NOLIGHTS
-    printf("setcolor=<id>,r,g,b\t\tSet light to color\n\
-setbrightness=<brightness>\tSet lights brightness\n");
+    printf("setcolor=<id>,r,g,b\t\t设置灯光颜色\n\
+setbrightness=<亮度>\t\t设置灯光亮度\n");
 #endif
-    printf("\tPower mode can be in 0..N - according to power states detected\n\
-\tPerformance boost can be in 0..4 - disabled, enabled, aggressive, efficient, efficient aggressive\n\
-\tNumber of fan boost values should be the same as a number of fans detected\n\
-\tMode can absent for cooked value, and \"raw\" for raw value\n\
-\tBrightness can be in 0..15\n");
+    printf("\t电源模式取值范围 0..N，取决于检测到的系统电源状态\n\
+\tCPU 性能提升模式取值 0..4: 关闭、启用、积极、高效、高效积极\n\
+\t风扇增益值的数量应与检测到的风扇数量一致\n\
+\t模式参数省略表示换算百分比，传入 \"raw\" 表示原始增益值\n\
+\t亮度取值范围 0..15\n");
 }
 
 int main(int argc, char* argv[])
 {
-    printf("AlienFan-CLI v10.2.0\n");
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    printf("AlienFan-CLI v10.2.0 (中文版)\n");
 #ifndef NOLIGHTS
     AlienFan_SDK::Lights* lights = NULL;
 #endif
@@ -156,19 +159,19 @@ int main(int argc, char* argv[])
 #ifndef NOLIGHTS
         lights = new AlienFan_SDK::Lights(&acpi);
 #endif
-        printf("Supported hardware (%d) detected, %d fans, %d sensors, %d power states%s%s%s%s.\n",
+        printf("检测到兼容硬件 (%d): %d 个风扇, %d 个传感器, %d 个电源模式%s%s%s%s。\n",
             acpi.systemID, (int)acpi.fans.size(), (int)acpi.sensors.size(), (int)acpi.powers.size(),
             (acpi.isGmode ? ", G-Mode" : ""),
             (acpi.isTcc ? ", TCC" : ""),
             (acpi.isXMP ? ", XMP" : ""),
             (
 #ifndef NOLIGHTS
-                lights->isActivated ? ", Lights" :
+                lights->isActivated ? ", 灯光控制" :
 #endif
                 ""));
     }
     else {
-        printf("%sHardware not compatible.\n", acpi.isAlienware ? "Alienware system, " : "");
+        printf("%s硬件不兼容。\n", acpi.isAlienware ? "检测到外星人系统，但" : "");
     }
 
 
@@ -192,20 +195,20 @@ int main(int argc, char* argv[])
             if (command == "rpm") {
                 for (int i = 0; i < acpi.fans.size(); i++)
                     if (args.empty() || args[0].num == i)
-                        PrintFanType(i, acpi.GetFanRPM(i), "RPM");
+                        PrintFanType(i, acpi.GetFanRPM(i), "转速 (RPM)");
                 continue;
             }
             if (command == "maxrpm") {
                 for (int i = 0; i < acpi.fans.size(); i++)
                     if (args.empty() || args[0].num == i)
-                        PrintFanType(i, acpi.GetMaxRPM(i), "Max. RPM");
+                        PrintFanType(i, acpi.GetMaxRPM(i), "最大转速 (RPM)");
                 continue;
             }
             if (command == "percent") {
                 for (int i = 0; i < acpi.fans.size(); i++)
                     if (args.empty() || args[0].num == i) {
                         PrintFanType(i, (acpi.GetFanRPM(i) * 100) / (fan_conf.boosts[i].maxRPM ?
-                            fan_conf.boosts[i].maxRPM : acpi.GetMaxRPM(i)), "Percent");
+                            fan_conf.boosts[i].maxRPM : acpi.GetMaxRPM(i)), "百分比");
                     }
                 continue;
             }
@@ -217,18 +220,18 @@ int main(int argc, char* argv[])
                 continue;
             }
             if (command == "unlock") {
-                printf("%s", acpi.SetPower(0) < 0 ? "Unlock failed!\n" : "Unlocked.\n");
+                printf("%s", acpi.SetPower(0) < 0 ? "解锁失败！\n" : "已解锁。\n");
                 continue;
             }
             if (command == "gmode") {
-                printf("G-mode is %s\n", acpi.GetGMode() ? "On" : "Off");
+                printf("G-Mode 当前状态: %s\n", acpi.GetGMode() ? "开启" : "关闭");
                 continue;
             }
             if (command == "setpower" && CheckArgs(1, acpi.powers.size())) {
                 if (acpi.SetPower(acpi.powers[args[0].num]) < 0)
-                    printf("Power mode error.\n");
+                    printf("电源模式设置失败。\n");
                 else
-                    printf("Power mode set to %s (%x)\n", fan_conf.GetPowerName(&acpi.powers, args[0].num).c_str(), acpi.powers[args[0].num]);
+                    printf("电源模式已设为 %s (%x)\n", fan_conf.GetPowerName(&acpi.powers, args[0].num).c_str(), acpi.powers[args[0].num]);
                 continue;
             }
             if (command == "setperf" && CheckArgs(2, 5)) {
@@ -238,16 +241,16 @@ int main(int argc, char* argv[])
                 PowerWriteACValueIndex(NULL, sch_guid, &GUID_PROCESSOR_SETTINGS_SUBGROUP, &perfset, args[0].num);
                 PowerWriteDCValueIndex(NULL, sch_guid, &GUID_PROCESSOR_SETTINGS_SUBGROUP, &perfset, args[1].num);
                 PowerSetActiveScheme(NULL, sch_guid);
-                printf("CPU boost set to %d,%d\n", args[0].num, args[1].num);
+                printf("CPU 性能提升模式已设为 %d,%d\n", args[0].num, args[1].num);
                 LocalFree(sch_guid);
                 continue;
             }
             if (command == "getpower") {
                 int res = acpi.GetPower(true);
                 if (res < 0)
-                    printf("Power mode error.\n");
+                    printf("读取电源模式失败。\n");
                 else
-                    printf("Power mode: %s (%x)\n", fan_conf.GetPowerName(res).c_str(), res);
+                    printf("当前电源模式: %s (%x)\n", fan_conf.GetPowerName(res).c_str(), res);
                 continue;
             }
             if (command == "getfans") {
@@ -256,14 +259,14 @@ int main(int argc, char* argv[])
                 for (int i = 0; i < acpi.fans.size(); i++)
                     if (!single || i == args[0].num) {
                         rawboost = acpi.GetFanBoost(i);
-                        PrintFanType(i, args.size() && args.back().str == "raw" ? rawboost : (rawboost * 100) / fan_conf.GetFanScale(i), "boost");
+                        PrintFanType(i, args.size() && args.back().str == "raw" ? rawboost : (rawboost * 100) / fan_conf.GetFanScale(i), "增益");
                     }
                 continue;
             }
             if (command == "setfans" && CheckArgs(acpi.fans.size(), 256)) {
                 for (int i = 0; i < acpi.fans.size(); i++)
                     if (acpi.SetFanBoost(i, args.back().str == "raw" ? args[i].num : (args[i].num * fan_conf.GetFanScale(i)) / 100) >= 0)
-                        PrintFanType(i, args[i].num, "boost set");
+                        PrintFanType(i, args[i].num, "已设置增益");
                 continue;
             }
             if (command == "setover") {
@@ -279,49 +282,49 @@ int main(int argc, char* argv[])
                 acpi.SetGMode(args[0].num);
                 if (!args[0].num)
                     acpi.SetPower(acpi.powers[fan_conf.prof.powerStage]);
-                printf("G-mode %s\n", args[0].num ? "On" : "Off");
+                printf("G-Mode 已%s\n", args[0].num ? "开启" : "关闭");
                 continue;
             }
 #ifndef NOLIGHTS
             if (command == "setcolor" && lights->isActivated && CheckArgs(4, 255)) { // Set light color for Aurora
-                printf("SetColor result %d.\n", lights->SetColor(args[0].num, args[1].num, args[2].num, args[3].num));
+                printf("设置灯光颜色结果: %d。\n", lights->SetColor(args[0].num, args[1].num, args[2].num, args[3].num));
                 continue;
             }
             if (command == "setbrightness" && lights->isActivated && CheckArgs(1, 15)) { // set brightness for Aurora
-                printf("SetBrightness result %d.\n", lights->SetBrightness(args[0].num));
+                printf("设置灯光亮度结果: %d。\n", lights->SetBrightness(args[0].num));
                 continue;
             }
 #endif
             if (command == "toggledisk") {
                 fan_conf.diskSensors = !fan_conf.diskSensors;
-                printf("Disk sensors %s\n", fan_conf.diskSensors ? "ON" : "OFF");
+                printf("硬盘传感器已%s\n", fan_conf.diskSensors ? "开启" : "关闭");
                 fan_conf.Save();
                 continue;
             }
 #ifndef ALIENFAN_SDK_V1
             if (command == "gettcc") {
-                printf("Current TCC is %d (max %d)\n", acpi.GetTCC(), acpi.maxTCC);
+                printf("当前 TCC 温度墙: %d (最大 %d)\n", acpi.GetTCC(), acpi.maxTCC);
                 continue;
             }
             if (command == "settcc" && CheckArgs(1, 255)) {
                 if (args[0].num <= acpi.maxTCC && acpi.maxTCC - args[0].num <= acpi.maxOffset) {
                     acpi.SetTCC(args[0].num);
-                    printf("Current TCC set to %d\n", args[0].num);
+                    printf("TCC 温度墙已设为 %d\n", args[0].num);
                 }
                 else
-                    printf("Incorrect TCC value - should be in [%d..%d]\n", acpi.maxTCC - acpi.maxOffset, acpi.maxTCC);
+                    printf("TCC 数值无效，应在 [%d..%d] 范围内\n", acpi.maxTCC - acpi.maxOffset, acpi.maxTCC);
 
                 continue;
             }
             if (command == "getxmp") {
-                printf("Current XMP profile is %d\n", acpi.GetXMP());
+                printf("当前 XMP 配置挡位: %d\n", acpi.GetXMP());
                 continue;
             }
             if (command == "setxmp" && CheckArgs(1, 3)) {
                 if (!acpi.SetXMP(args[0].num))
-                    printf("XMP profile set to %d\n", args[0].num);
+                    printf("XMP 配置挡位已设为 %d\n", args[0].num);
                 else
-                    printf("XMP switch locked");
+                    printf("XMP 切换已锁定\n");
                 continue;
             }
             if (command == "dump" && acpi.isAlienware) { // dump WMI functions
@@ -358,7 +361,7 @@ int main(int argc, char* argv[])
             //    printf("Subcommand %d - result %x\n", 0, result.intVal);
             //    continue;
             //}
-            printf("Unknown command - %s, run without parameters for help.\n", command.c_str());
+            printf("未知命令 - %s，不带参数运行可查看帮助。\n", command.c_str());
 #else
             //if (command == "getcharge" && acpi.isCharge) {
             //    printf("Charge is %s\n", acpi.GetCharge() & 0x10 ? "Off" : "On");

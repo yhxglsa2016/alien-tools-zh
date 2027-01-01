@@ -25,10 +25,10 @@ extern const int* freqValues;
 profile* prof = NULL;
 AlienRGB_SDK::Afx_device* activeEffectDevice = NULL;
 
-const char* ge_names8[] = { "Off", "Color or Morph", "Pulse", "Back Morph", "Breath", "Spectrum",
-	"One key (K)", "Circle out (K)", "Wave out (K)", "Right wave (K)", "Default", "Rain Drop (K)",
-	"Wave", "Rainbow wave", "Circle wave", "Random white (K)", ""},
-	*ge_names5[] = { "Off", "Static", "Breathing", "Side Wave", "Dual Wave", "Pulse", "Morph", "Bounce", "Laser", "Rainbow", ""};
+const char* ge_names8[] = { "关闭", "单色或渐变", "脉冲", "反向渐变", "呼吸", "光谱",
+	"单键点亮 (按键)", "圆形扩散 (按键)", "波浪扩散 (按键)", "向右波浪 (按键)", "默认", "雨滴 (按键)",
+	"波浪", "彩虹波浪", "圆形波浪", "随机白光 (按键)", ""},
+	*ge_names5[] = { "关闭", "静态常亮", "呼吸", "单侧波浪", "双向波浪", "脉冲", "渐变", "弹跳", "激光", "彩虹", ""};
 /*
 	0 - off
 	1 - static color
@@ -41,7 +41,7 @@ const char* ge_names8[] = { "Off", "Color or Morph", "Pulse", "Back Morph", "Bre
 	12 - off
 	14 - rainbow
 */
-const char* cModeNames[] = { "Single-color", "Multi-color", "Rainbow", ""};
+const char* cModeNames[] = { "单色", "多色", "彩虹", ""};
 const int ge_types8[]{ 0,1,2,3,7,8,9,10,11,12,13,14,15,16,17,18 }, ge_types5[]{ 0,1,2,3,4,8,9,10,11,14 };
 
 deviceeffect* FindDevEffect(int type, bool remove = false) {
@@ -241,7 +241,7 @@ void ReloadProfSettings(HWND hDlg) {
 	CheckDlgButton(hDlg, IDC_TRIGGER_POWER_BATTERY, prof && prof->triggerFlags & PROF_TRIGGER_BATTERY);
 	CheckDlgButton(hDlg, IDC_TRIGGER_KEYS, prof && prof->triggerkey);
 
-	SetDlgItemText(hDlg, IDC_TRIGGER_KEYS, ("Keyboard (" + (prof && prof->triggerkey ? GetKeyName(prof->triggerkey) : "Off") + ")").c_str());
+	SetDlgItemText(hDlg, IDC_TRIGGER_KEYS, ("快捷键 (" + (prof && prof->triggerkey ? GetKeyName(prof->triggerkey) : "关闭") + ")").c_str());
 	SetDlgItemText(hDlg, IDC_SCRIPT_NAME, prof ? prof->script.c_str() : NULL);
 
 	UpdateCombo(GetDlgItem(hDlg, IDC_COMBO_FREQ), freqNames, prof ? prof->freqMode : 0, freqValues);
@@ -319,14 +319,14 @@ BOOL CALLBACK TabProfilesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 			prof = new profile(prof ? *prof : *conf->activeProfile);
 			prof->id = vacID;
 			prof->flags &= ~PROF_DEFAULT;
-			prof->name = "Profile " + to_string(vacID);
+			prof->name = "配置 " + to_string(vacID);
 			conf->profiles.push_back(prof);
 			UpdateProfileList();
 			ReloadProfileView(hDlg);
 		} break;
 		case IDC_REMOVEPROFILE:
 			if (!(prof->flags & PROF_DEFAULT) && conf->profiles.size() > 1) {
-				if (WarningBox(hDlg, "Do you really want to remove selected profile and all settings for it?")) {
+				if (WarningBox(hDlg, "确定要删除所选配置文件及其所有设置吗？")) {
 					for (auto pf = conf->profiles.begin(); pf != conf->profiles.end(); pf++)
 						if (*pf == prof) {
 							auto newCid = conf->profiles.erase(pf);
@@ -344,10 +344,10 @@ BOOL CALLBACK TabProfilesDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
 				}
 			}
 			else
-				ShowNotification(&conf->niData, "Error", "Can't delete last or default profile!");
+				ShowNotification(&conf->niData, "错误", "无法删除最后一个或默认配置文件！");
 			break;
 		case IDC_BUT_PROFRESET:
-			if (WarningBox(hDlg, "Do you really want to remove selected settings from this profile?")) {
+			if (WarningBox(hDlg, "确定要清除此配置文件中所勾选的设置吗？")) {
 				for (auto it = prof->lightsets.begin(); it != prof->lightsets.end();) {
 					if (IsDlgButtonChecked(hDlg, IDC_CP_COLORS) == BST_CHECKED)
 						it->color.clear();

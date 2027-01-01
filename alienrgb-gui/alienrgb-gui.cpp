@@ -60,7 +60,7 @@ UINT newTaskBar = RegisterWindowMessage(TEXT("TaskbarCreated"));
 // last zone selected
 groupset* activeMapping = NULL;
 
-const char* freqNames[] = { "Keep", "60Hz", "90Hz", "120Hz", "144Hz", "165Hz", "240Hz", "300Hz", "360Hz", ""};
+const char* freqNames[] = { "保持", "60Hz", "90Hz", "120Hz", "144Hz", "165Hz", "240Hz", "300Hz", "360Hz", ""};
 const int fvArray[] = { 0, 60, 90, 120, 144, 165, 240, 300, 360 };
 const int* freqValues = fvArray;
 
@@ -190,7 +190,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	auto grids = conf->afx_dev.GetGrids();
 	if (grids->empty()) {
-		grids->push_back({ 0, 20, 8, "Main" });
+		grids->push_back({ 0, 20, 8, "主网格" });
 		grids->back().grid = new AlienRGB_SDK::Afx_groupLight[20 * 8]{ 0 };
 	}
 	conf->mainGrid = &conf->afx_dev.GetGrids()->front();
@@ -396,7 +396,7 @@ void CreateTabControl(HWND parent, int tabsize, const char* names[], const DWORD
 	}
 }
 
-const char* mainTabs[] = { "Lights", "Fans and Power", "Profiles", "Settings" };
+const char* mainTabs[] = { "灯效设置", "风扇与电源", "配置文件", "系统设置" };
 const DWORD resTabs[] = { IDD_DIALOG_LIGHTS, IDD_DIALOG_FAN, IDD_DIALOG_PROFILES, IDD_DIALOG_SETTINGS };
 const DLGPROC procTabs[] = { (DLGPROC)TabLightsDialog, (DLGPROC)TabFanDialog, (DLGPROC)TabProfilesDialog, (DLGPROC)TabSettingsDialog };
 
@@ -443,7 +443,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hDlg, About);
 			break;
 		case IDM_HELP:
-			ShellExecute(NULL, "open", "https://github.com/T-Troll/alienfx-tools/blob/master/Doc/alienfx-gui.md", NULL, NULL, SW_SHOWNORMAL);
+			ShellExecute(NULL, "open", "https://github.com/yhxglsa2016/alien-tools-zh", NULL, NULL, SW_SHOWNORMAL);
 			break;
 		case IDM_CHECKUPDATE:
 			// check update....
@@ -458,7 +458,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			conf->Save();
 			fxhl->ClearAndRefresh(true);
 			fxhl->Refresh();
-			ShowNotification(&conf->niData, "Configuration saved!", "Configuration saved successfully.");
+			ShowNotification(&conf->niData, "配置已保存", "配置已成功保存。");
 			break;
 		case IDC_PROFILE_EFFECTS:
 			conf->activeProfile->effmode = (IsDlgButtonChecked(hDlg, LOWORD(wParam)) == BST_CHECKED);
@@ -552,7 +552,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 					i->id, (LPSTR)i->name.c_str());
 			}
 
-			ModifyMenu(tMenu, ID_TRAYMENU_PROFILES, MF_ENABLED | MF_BYCOMMAND | MF_STRING | MF_POPUP, (UINT_PTR)pMenu, ("Profiles (" + 
+			ModifyMenu(tMenu, ID_TRAYMENU_PROFILES, MF_ENABLED | MF_BYCOMMAND | MF_STRING | MF_POPUP, (UINT_PTR)pMenu, ("配置文件 (" + 
 				conf->activeProfile->name + ")").c_str());
 
 			CheckMenuItem(tMenu, ID_TRAYMENU_ENABLEEFFECTS, conf->enableEffects ? MF_CHECKED : MF_UNCHECKED);
@@ -577,7 +577,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 			break;
 		case NIN_BALLOONUSERCLICK:
 			if (isNewVersion) {
-				ShellExecute(NULL, "open", "https://github.com/T-Troll/alienfx-tools/releases", NULL, NULL, SW_SHOWNORMAL);
+				ShellExecute(NULL, "open", "https://github.com/yhxglsa2016/alien-tools-zh/releases", NULL, NULL, SW_SHOWNORMAL);
 				isNewVersion = false;
 			}
 			break;
@@ -600,7 +600,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 		case 2: {
 			string name = conf->activeProfile->name;
 			if (conf->stateEffects) {
-				name.append(string("\nEffects: ") + (eve->sysmon ? "M" : "m")
+				name.append(string("\n特效: ") + (eve->sysmon ? "M" : "m")
 					+ (eve->capt ? "A" : "a")
 					+ (eve->audio ? "H" : "h")
 					+ (eve->grid ? "G" : "g"));
@@ -612,8 +612,7 @@ BOOL CALLBACK MainDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 					name.append("\n" + GetFanName(i, true));
 				}
 			}
-			conf->niData.szTip[127] = 0;
-			strcpy_s(conf->niData.szTip, min(127, name.length() + 1), name.c_str());
+			strncpy_s(conf->niData.szTip, sizeof(conf->niData.szTip), name.c_str(), _TRUNCATE);
 			Shell_NotifyIcon(NIM_MODIFY, &conf->niData);
 		}
 		}

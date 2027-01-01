@@ -43,7 +43,7 @@ void FindCreateMapping(bool key) {
             }
         }
         else
-            keySetLight->name = "Light " + to_string(eLid + 1);
+            keySetLight->name = "灯光 " + to_string(eLid + 1);
     }
 }
 

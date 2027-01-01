@@ -112,8 +112,8 @@ void DrawFan()
                 SetEllipse(hdc, i == fan_conf->lastSelectedFan ? RGB(0, 255, 255) : RGB(0, 0, 255),
                     Fan2Screen(fanType == 255 ? 50 : mon->senValues[fanType | 0x100], mon->GetFanPercent(i)), 4);
             }
-            SetWindowText(tipWindow, ("Fan curve (scale " + to_string(fan_conf->GetFanScale(fan_conf->lastSelectedFan))
-                + ", boost " + to_string(mon->GetFanBoost(fan_conf->lastSelectedFan)) + ", " +
+            SetWindowText(tipWindow, ("风扇曲线 (上限 " + to_string(fan_conf->GetFanScale(fan_conf->lastSelectedFan))
+                + ", 增益 " + to_string(mon->GetFanBoost(fan_conf->lastSelectedFan)) + ", " +
                 to_string(mon->GetFanPercent(fan_conf->lastSelectedFan)) + "%)").c_str());
 
         }
@@ -126,8 +126,8 @@ void DrawFan()
             }
             if (lastBoostPoint) {
                 SetEllipse(hdc, RGB(255, 255, 0), Boost2Screen(lastBoostPoint->maxBoost, lastBoostPoint->maxRPM));
-                string rpmText = "Last " + to_string(lastBoostPoint->maxBoost) + " @ " + to_string(lastBoostPoint->maxRPM)
-                    + " RPM (Max. " + to_string(bestBoostPoint.maxBoost) + " @ " + to_string(bestBoostPoint.maxRPM) + " RPM)";
+                string rpmText = "当前 " + to_string(lastBoostPoint->maxBoost) + " @ " + to_string(lastBoostPoint->maxRPM)
+                    + " RPM (最大 " + to_string(bestBoostPoint.maxBoost) + " @ " + to_string(bestBoostPoint.maxRPM) + " RPM)";
                 SetWindowText(tipWindow, rpmText.c_str());
             }
             SetEllipse(hdc, RGB(255, 0, 0), Boost2Screen(bestBoostPoint.maxBoost, bestBoostPoint.maxRPM));
@@ -201,9 +201,9 @@ DWORD WINAPI CheckFanOverboost(LPVOID lpParam) {
     }
     if (crpm >= 0) {
         fan_conf->UpdateBoost(fan_conf->lastSelectedFan, max(bestBoostPoint.maxBoost, 100), bestBoostPoint.maxRPM);
-        ShowNotification((NOTIFYICONDATA*)fan_conf->niData, "Max. boost calculation done", "Fan #" + to_string(fan_conf->lastSelectedFan + 1)
-            + ": Final boost " + to_string(bestBoostPoint.maxBoost)
-            + " @ " + to_string(bestBoostPoint.maxRPM) + " RPM.");
+        ShowNotification((NOTIFYICONDATA*)fan_conf->niData, "最大增益检测完成", "风扇 #" + to_string(fan_conf->lastSelectedFan + 1)
+            + ": 最终增益 " + to_string(bestBoostPoint.maxBoost)
+            + " @ " + to_string(bestBoostPoint.maxRPM) + " RPM。");
     }
     mon->ResetBoost();
     mon->SetCurrentMode();
@@ -236,7 +236,7 @@ INT_PTR CALLBACK FanCurve(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
                 (byte)max(0, min(100, (100 * (cArea.bottom - GET_Y_LPARAM(lParam))) / cArea.bottom)) };
             switch (message) {
             case WM_MOUSEMOVE:
-                SetToolTip(toolTip,"Temp: " + to_string(clk.temp) + ", Boost: " + to_string(clk.boost));
+                SetToolTip(toolTip,"温度: " + to_string(clk.temp) + "°C, 增益: " + to_string(clk.boost) + "%");
                 if (wParam & MK_LBUTTON) {
                     *lastFanPoint = clk;
                     DrawFan();
@@ -300,7 +300,7 @@ INT_PTR CALLBACK FanCurve(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
         }
         else {
             if (message == WM_MOUSEMOVE)
-                SetToolTip(toolTip, "Boost " + to_string((cArea.bottom - GET_Y_LPARAM(lParam)) * boostScale / cArea.bottom + 100) + " @ " +
+                SetToolTip(toolTip, "增益 " + to_string((cArea.bottom - GET_Y_LPARAM(lParam)) * boostScale / cArea.bottom + 100) + " @ " +
                     to_string(GET_X_LPARAM(lParam) * fanMaxScale / cArea.right + fanMinScale) + " RPM");
         }
     }
@@ -308,7 +308,7 @@ INT_PTR CALLBACK FanCurve(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 }
 
 string GetFanName(int ind, bool forTray = false) {
-    string fname = "Fan";
+    string fname = "风扇";
     if (ind < mon->acpi->fans.size()) {
         switch (mon->acpi->fans[ind].type)
         {
@@ -363,9 +363,9 @@ void ReloadTempView(HWND list) {
     ListView_DeleteAllItems(list);
     ListView_SetExtendedListViewStyle(list, LVS_EX_CHECKBOXES | LVS_EX_GRIDLINES | LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP | LVS_EX_DOUBLEBUFFER);
     if (!ListView_GetColumnWidth(list, 1)) {
-        LVCOLUMNA lCol{ LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM, LVCFMT_LEFT, 100, (LPSTR)"Temp" };
+        LVCOLUMNA lCol{ LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM, LVCFMT_LEFT, 100, (LPSTR)"温度" };
         ListView_InsertColumn(list, 0, &lCol);
-        lCol.pszText = (LPSTR)"Name";
+        lCol.pszText = (LPSTR)"名称";
         lCol.iSubItem = 1;
         ListView_InsertColumn(list, 1, &lCol);
     }
@@ -466,7 +466,7 @@ void FanUIEvent(NMLISTVIEW* lParam, HWND fanList, HWND tempList) {
 void PowerChangeNotify(bool needBlink, HWND power_list) {
     if (power_list)
         ComboBox_SetCurSel(power_list, mon->powerMode);
-    ShowNotification((NOTIFYICONDATA*)fan_conf->niData, "Power mode switched!", "New power mode - " + 
+    ShowNotification((NOTIFYICONDATA*)fan_conf->niData, "电源模式已切换", "当前电源模式 - " + 
         fan_conf->GetPowerName(&mon->acpi->powers, mon->powerMode));
     if (needBlink)
         BlinkNumLock(mon->powerMode);

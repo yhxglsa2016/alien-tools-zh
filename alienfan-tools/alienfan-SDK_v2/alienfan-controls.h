@@ -66,9 +66,9 @@ namespace AlienFan_SDK {
 	};
 
 	const char* temp_names[] = {
-			"CPU Internal Thermistor",
-			"GPU Internal Thermistor",
-			"Motherboard Thermistor"//,
+			"CPU 内部热敏电阻",
+			"GPU 内部热敏电阻",
+			"主板热敏电阻"//,
 			//"CPU External Thermistor",
 			//"Memory Thermistor",
 			//"GPU External Thermistor"

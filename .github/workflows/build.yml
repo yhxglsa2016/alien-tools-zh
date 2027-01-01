@@ -1,0 +1,125 @@
+name: Build Alien Tools (Chinese)
+
+on:
+  push:
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Release Binaries (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Detect Visual Studio PlatformToolset
+        id: vs
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Host "VS Path: $vsPath"
+          $toolsets = Get-ChildItem -Path "$vsPath\MSBuild\Microsoft\VC\v*\Platforms\x64\PlatformToolsets" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^v14\d$' } |
+            Sort-Object Name -Descending
+          $toolset = if ($toolsets) { $toolsets[0].Name } else { 'v143' }
+          Write-Host "Selected PlatformToolset: $toolset"
+          "toolset=$toolset" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Build x64 Release projects
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $toolset = "${{ steps.vs.outputs.toolset }}"
+          $solutionDir = "${{ github.workspace }}\"
+          $projects = @(
+            'alienrgb-gui\alienrgb-gui.vcxproj',
+            'alienfan-tools\alienfan-gui\alienfan-gui.vcxproj',
+            'alien-mon\alien-mon.vcxproj',
+            'alienrgb-cli\alienrgb-cli.vcxproj',
+            'alienfan-tools\alienfan-cli\alienfan-tools.vcxproj',
+            'LightFX\LightFX.vcxproj'
+          )
+          foreach ($proj in $projects) {
+            Write-Host "=== Building $proj (Release|x64, $toolset) ==="
+            msbuild $proj /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=$toolset /p:VCToolsVersion= "/p:SolutionDir=$solutionDir" /v:minimal
+            if ($LASTEXITCODE -ne 0) {
+              throw "Build failed for $proj (exit code $LASTEXITCODE)"
+            }
+          }
+
+      - name: Build x86 LightFX.dll
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $toolset = "${{ steps.vs.outputs.toolset }}"
+          $solutionDir = "${{ github.workspace }}\"
+          Write-Host "=== Building LightFX\LightFX.vcxproj (Release|Win32, $toolset) ==="
+          msbuild LightFX\LightFX.vcxproj /m /t:Build /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=$toolset /p:VCToolsVersion= "/p:SolutionDir=$solutionDir" /v:minimal
+          if ($LASTEXITCODE -ne 0) {
+            throw "Build failed for LightFX Win32 (exit code $LASTEXITCODE)"
+          }
+
+      - name: Stage and verify release package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = "dist\alien-tools-zh"
+          New-Item -ItemType Directory -Force -Path $stage, "$stage\Mappings", "$stage\DPTF", "$stage\x86" | Out-Null
+
+          $exes = @(
+            'x64\Release\alienrgb-gui.exe',
+            'x64\Release\alienfan-gui.exe',
+            'x64\Release\alien-mon.exe',
+            'x64\Release\alienrgb-cli.exe',
+            'x64\Release\alienfan-cli.exe'
+          )
+          foreach ($exe in $exes) {
+            if (-not (Test-Path $exe)) {
+              throw "Missing build output: $exe"
+            }
+            $bytes = [System.IO.File]::ReadAllBytes($exe)
+            $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+            if ($ascii -notmatch 'activeCodePage') {
+              throw "UTF-8 activeCodePage manifest not embedded in $exe"
+            }
+            Copy-Item $exe $stage
+          }
+
+          Copy-Item 'x64\Release\LightFX\LightFX.dll' $stage
+          Copy-Item 'Win32\Release\LightFX\LightFX.dll' "$stage\x86\LightFX.dll"
+          Copy-Item 'alienrgb-gui\Mappings\devices.csv' "$stage\Mappings\"
+          Copy-Item 'DPTF\*' "$stage\DPTF\"
+          Copy-Item 'alien-config.cmd' $stage
+          Copy-Item 'README.md' $stage
+          Copy-Item 'LICENSE' $stage
+
+          Write-Host "=== Staged files ==="
+          Get-ChildItem -Recurse $stage | Format-Table FullName, Length
+
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\alien-tools-zh-x64.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alien-tools-zh-x64
+          path: dist/alien-tools-zh-x64.zip
+          if-no-files-found: error
+
+      - name: Create GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/alien-tools-zh-x64.zip
+          generate_release_notes: true

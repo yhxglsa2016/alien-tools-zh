@@ -140,9 +140,9 @@ namespace LFXUtil
 		char vdesc[256];
 
 		if (!_LFX_GetVersion(vdesc, 256))
-			printf("Dell API version %s detected\n", vdesc);
+			printf("检测到 Dell API 版本 %s\n", vdesc);
 		else {
-			printf("Old Dell API detected\n");
+			printf("检测到旧版 Dell API\n");
 		}
 
 		Update();
@@ -156,26 +156,26 @@ namespace LFXUtil
 			_LFX_GetDeviceDescription(i, desc, 256, &id);
 			_LFX_GetNumLights(i, &numLights);
 
-			std::string type = "Unknown";
+			std::string type = "未知";
 
 			switch (id) {
-				case LFX_DEVTYPE_DESKTOP: type = "Desktop"; break;
-				case LFX_DEVTYPE_NOTEBOOK: type = "Notebook"; break;
-				case LFX_DEVTYPE_DISPLAY: type = "Display"; break;
-				case LFX_DEVTYPE_MOUSE: type = "Mouse"; break;
-				case LFX_DEVTYPE_KEYBOARD: type = "Keyboard"; break;
-				case LFX_DEVTYPE_GAMEPAD: type = "Gamepad"; break;
-				case LFX_DEVTYPE_SPEAKER: type = "Speaker"; break;
-				case LFX_DEVTYPE_OTHER: type = "Other"; break;
+				case LFX_DEVTYPE_DESKTOP: type = "台式机"; break;
+				case LFX_DEVTYPE_NOTEBOOK: type = "笔记本"; break;
+				case LFX_DEVTYPE_DISPLAY: type = "显示器"; break;
+				case LFX_DEVTYPE_MOUSE: type = "鼠标"; break;
+				case LFX_DEVTYPE_KEYBOARD: type = "键盘"; break;
+				case LFX_DEVTYPE_GAMEPAD: type = "手柄"; break;
+				case LFX_DEVTYPE_SPEAKER: type = "扬声器"; break;
+				case LFX_DEVTYPE_OTHER: type = "其他"; break;
 			}
 
-			printf("Device #%d - %s (%s), %d lights\n", i, desc, type.c_str(), numLights);
+			printf("设备 #%d - %s (%s), %d 个灯\n", i, desc, type.c_str(), numLights);
 			for (unsigned j = 0; j < numLights; j++) {
 				LFX_COLOR color{0}; LFX_POSITION pos{0};
 				_LFX_GetLightColor(i, j, &color),
 				_LFX_GetLightLocation(i, j, &pos);
-				printf("  Light #%d - %s, Position (%d,%d,%d), Color (%d,%d,%d,%d)\n", j,
-				        (_LFX_GetLightDescription(i, j, desc, 256) ? "Unknown" : desc),
+				printf("  灯光 #%d - %s, 位置 (%d,%d,%d), 颜色 (%d,%d,%d,%d)\n", j,
+				        (_LFX_GetLightDescription(i, j, desc, 256) ? "未知" : desc),
 						pos.x, pos.y, pos.z,
 						color.red, color.green, color.blue, color.brightness);
 			}

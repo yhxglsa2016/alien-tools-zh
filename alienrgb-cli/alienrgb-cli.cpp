@@ -1,4 +1,5 @@
 #define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #ifdef _DEBUG
 #define NOACPILIGHTS
 #endif
@@ -35,17 +36,17 @@ unsigned GetZoneCode(ARG name) {
 
 void printUsage()
 {
-	printf("Usage: alienfx-cli [command=option,option,option] ... [loop]\nCommands:\tOptions:\n");
+	printf("用法: alienrgb-cli [命令=选项,选项,选项] ... [loop]\n命令:\t\t选项:\n");
 	for (int i = 0; i < ARRAYSIZE(commands); i++)
-		printf("%s\t%s.\n", commands[i].name, commands[i].desc);
-	printf("\nProbe argument (can be combined):\n\
-\tl - Define number of lights\n\
-\td - DeviceID and optionally LightID.\n\
-Zones:\tleft, right, top, bottom, front, rear, all (high-level) or ID of the Group (low-level).\n\
-Actions:color (disable action), pulse, morph,\n\
-\tbreath, spectrum, rainbow (low-level only).\n\
-\tUp to 9 colors can be entered.\n\
-Modes: 1 - global, 2 - keypress.");
+		printf("%s\t%s。\n", commands[i].name, commands[i].desc);
+	printf("\nprobe 参数 (可组合使用):\n\
+\tl - 指定灯光数量\n\
+\td - 指定设备 ID 及可选的灯光 ID。\n\
+灯区 (Zones):\tleft, right, top, bottom, front, rear, all (高级模式) 或灯组 ID (底层模式)。\n\
+动作 (Actions):\tcolor (禁用动画), pulse (脉冲), morph (渐变),\n\
+\tbreath (呼吸), spectrum (光谱), rainbow (彩虹，仅底层模式)。\n\
+\t最多可输入 9 种颜色。\n\
+模式 (Modes):\t1 - 全局特效, 2 - 按键特效。\n");
 }
 
 int CheckCommand(string name, int args) {
@@ -53,7 +54,7 @@ int CheckCommand(string name, int args) {
 	for (int i = 0; i < ARRAYSIZE(commands); i++) {
 		if (name == commands[i].name) {
 			if (commands[i].minArgs > args) {
-				printf("%s: Incorrect arguments count (at least %d needed)\n", commands[i].name, commands[i].minArgs);
+				printf("%s: 参数数量不足 (至少需要 %d 个参数)\n", commands[i].name, commands[i].minArgs);
 				return -1;
 			}
 			else
@@ -104,7 +105,9 @@ vector<AlienRGB_SDK::Afx_action> ParseActions(vector<ARG>* args, int startPos) {
 
 int main(int argc, char* argv[])
 {
-	printf("alienrgb-cli v10.2.1\n");
+	SetConsoleOutputCP(CP_UTF8);
+	SetConsoleCP(CP_UTF8);
+	printf("alienrgb-cli v10.2.1 (中文版)\n");
 	if (argc < 2)
 	{
 		printUsage();
@@ -116,11 +119,11 @@ int main(int argc, char* argv[])
 
 	printf("Dell API ");
 	if (have_high = (lfxUtil.InitLFX() == -1)) {
-		printf("ready");
+		printf("已就绪");
 		devType = 0;
 	}
 	else
-		printf("not found");
+		printf("未找到");
 
 	if (afx_map.activeDevices) {
 		devType = 1;
@@ -129,7 +132,7 @@ int main(int argc, char* argv[])
 		//	if (dev.present)
 		//		afx_map.SetDeviceBrightness(&dev, 255, true);
 	}
-	printf(", %d low-level devices found.\n", afx_map.activeDevices);
+	printf("，已检测到 %d 个底层设备。\n", afx_map.activeDevices);
 
 	if (devType >= 0) {
 		for (int cc = 1; cc < argc; cc++) {
@@ -271,33 +274,33 @@ int main(int argc, char* argv[])
 				// low-level
 				if (afx_map.fxdevs.size()) {
 					devType = 1;
-					printf("USB Device selected\n");
+					printf("已选择 USB 底层设备模式\n");
 				}
 				break;
 			case COMMANDS::highlevel:
 				// high-level
 				if (have_high) {
 					devType = 0;
-					printf("Dell API selected\n");
+					printf("已选择 Dell API 高级模式\n");
 				}
 				break;
 			case COMMANDS::status:
 				// status
 				if (devType) {
 					for (auto i = afx_map.fxdevs.begin(); i < afx_map.fxdevs.end(); i++) {
-						printf("Device #%d - %s, VID#%d, PID#%d, %s, %d lights%s\n", (int)(i - afx_map.fxdevs.begin()),
-							i->name.c_str(), i->vid, i->pid, i->present ? ("APIv" + to_string(i->dev->version)).c_str() : "Inactive", (int)i->lights.size(),
-							i->present ? "" : " (inactive)");
+						printf("设备 #%d - %s, VID#%d, PID#%d, %s, %d 个灯%s\n", (int)(i - afx_map.fxdevs.begin()),
+							i->name.c_str(), i->vid, i->pid, i->present ? ("APIv" + to_string(i->dev->version)).c_str() : "未激活", (int)i->lights.size(),
+							i->present ? "" : " (未激活)");
 						for (int k = 0; k < i->lights.size(); k++)
-							printf("  Light ID#%d - %s%s%s\n", i->lights[k].lightid, i->lights[k].name.c_str(),
-								(i->lights[k].flags & ALIENRGB_FLAG_POWER) ? " (Power button)" : "",
-								(i->lights[k].flags & ALIENRGB_FLAG_INDICATOR) ? " (Indicator)" : "");
+							printf("  灯光 ID#%d - %s%s%s\n", i->lights[k].lightid, i->lights[k].name.c_str(),
+								(i->lights[k].flags & ALIENRGB_FLAG_POWER) ? " (电源键)" : "",
+								(i->lights[k].flags & ALIENRGB_FLAG_INDICATOR) ? " (指示灯)" : "");
 					}
 					// now groups...
 					if (afx_map.GetGroups()->size()) {
-						printf("%d zones:\n", (int)afx_map.GetGroups()->size());
+						printf("共 %d 个灯区:\n", (int)afx_map.GetGroups()->size());
 						for (int i = 0; i < afx_map.GetGroups()->size(); i++)
-							printf("  Zone #%d (%d lights) - %s\n", (afx_map.GetGroups()->at(i).gid & 0xffff),
+							printf("  灯区 #%d (%d 个灯) - %s\n", (afx_map.GetGroups()->at(i).gid & 0xffff),
 								(int)afx_map.GetGroups()->at(i).lights.size(),
 								afx_map.GetGroups()->at(i).name.c_str());
 					}
@@ -321,10 +324,10 @@ int main(int argc, char* argv[])
 					}
 				}
 				for (auto i = afx_map.fxdevs.begin(); i != afx_map.fxdevs.end(); i++) {
-					printf("===== Device VID_%04x, PID_%04x =====\n+++++ Detected as: %s, %s +++++\n",
-						i->vid, i->pid, i->dev->description.c_str(), i->present ? ("APIv" + to_string(i->dev->version)).c_str() : "Inactive");
+					printf("===== 设备 VID_%04x, PID_%04x =====\n+++++ 识别为: %s, %s +++++\n",
+						i->vid, i->pid, i->dev->description.c_str(), i->present ? ("APIv" + to_string(i->dev->version)).c_str() : "未激活");
 				}
-				printf("Do you want to set devices and lights names?");
+				printf("是否设置设备和灯光名称？(y/n): ");
 				char name[256];
 				gets_s(name, 255);
 				if (name[0] == 'y' || name[0] == 'Y') {
@@ -332,33 +335,33 @@ int main(int argc, char* argv[])
 					//Tested light become green, and turned off after testing.\n\
 					//Just press Enter if no visible light at this ID to skip it.\n");
 					if (afx_map.fxdevs.size() > 0) {
-						printf("Found %d device(s)\n", (int)afx_map.fxdevs.size());
+						printf("找到 %d 个设备\n", (int)afx_map.fxdevs.size());
 						//if (have_high) {
 						//	lfxUtil.FillInfo();
 						//	//lfxUtil.GetStatus();
 						//}
 
 						for (auto cDev = afx_map.fxdevs.begin(); cDev != afx_map.fxdevs.end(); cDev++) {
-							printf("Probing device VID_%04x, PID_%04x", cDev->vid, cDev->pid);
-							printf(", current name %s", cDev->name.c_str());
-							printf(", New name (ENTER to skip): ");
+							printf("正在探测设备 VID_%04x, PID_%04x", cDev->vid, cDev->pid);
+							printf("，当前名称: %s", cDev->name.c_str());
+							printf("，新名称 (直接回车跳过): ");
 							gets_s(name, 255);
 							if (name[0])
 								//cDev->name = isdigit(name[0]) && have_high ? lfxUtil.GetDevInfo(atoi(name))->desc : name;
 								cDev->name = name;
-							printf("New name %s\n", cDev->name.c_str());
+							printf("新名称为 %s\n", cDev->name.c_str());
 							// How many lights to check?
 							int fnumlights = numlights == -1 ? cDev->vid == 0x0d62 ? 0x88 : 23 : numlights;
 							AlienRGB_SDK::Afx_lightblock lon{ 0, { { 0 } } };
 							for (byte i = 0; i < fnumlights; i++)
 								if (lightID == -1 || lightID == i) {
-									printf("Testing light #%d", i);
+									printf("正在测试灯光 #%d", i);
 									lon.index = i;
 									lon.act.front().g = 255;
 									AlienRGB_SDK::Afx_light* lmap = afx_map.GetMappingByDev(&(*cDev), i);
 									if (lmap)
-										printf(", current name %s", lmap->name.c_str());
-									printf(", New name (ENTER to skip): ");
+										printf("，当前名称: %s", lmap->name.c_str());
+									printf("，新名称 (直接回车跳过): ");
 									cDev->dev->SetAction(&lon);
 									cDev->dev->UpdateColors();
 									gets_s(name, 255);
@@ -368,10 +371,10 @@ int main(int argc, char* argv[])
 										else
 											cDev->lights.push_back({ i, {0,0}, name });
 										afx_map.SaveMappings();
-										printf("New name is %s, ", name);
+										printf("新名称为 %s，", name);
 									}
 									else
-										printf("Skipped, ");
+										printf("已跳过，");
 									lon.act.front().g = 0;
 									cDev->dev->SetAction(&lon);
 									cDev->dev->UpdateColors();
@@ -389,20 +392,20 @@ int main(int argc, char* argv[])
 					byte resetCommand[]{ 0x2, 0x3, 0xff };
 					for (auto& i : afx_map.fxdevs) {
 						if (i.present && i.dev->version == AlienRGB_SDK::API_V4) {
-							printf("Reset %s\n", i.dev->PrepareAndSend(resetCommand) ? "successful." : "failed!");
+							printf("重置%s\n", i.dev->PrepareAndSend(resetCommand) ? "成功。" : "失败！");
 						}
 					}
 				}
 				break;
 			case -2:
-				printf("Unknown command %s\n", command.c_str());
+				printf("未知命令: %s\n", command.c_str());
 				break;
 			}
 		}
-		printf("Done.");
+		printf("完成。\n");
 	}
 	else
-		printf("Light devices not found, exiting!\n");
+		printf("未检测到灯光设备，程序退出！\n");
 
 	if (have_high)
 		lfxUtil.Release();

@@ -47,7 +47,7 @@ void RebuildGEColorsList(HWND hDlg) {
 			delete[] picData;
 			ImageList_Add(hSmall, colorBox, NULL);
 			DeleteObject(colorBox);
-			string name = i ? "Phase " + to_string(i) : "Background";
+			string name = i ? "阶段 " + to_string(i) : "背景色";
 			lItem.iImage = i;
 			lItem.pszText = (LPSTR)name.c_str();
 			// check selection...
@@ -99,8 +99,8 @@ void UpdateEffectInfo(HWND hDlg) {
 	RebuildGEColorsList(hDlg);
 }
 
-const char* triggerNames[] = { "Off", "Continues", "Keyboard", "Event", "Ambient", "" },
-	*effectTypeNames[] = { "Running light", "Wave", "Gradient", "Fill", "Star field", "Fade", ""};
+const char* triggerNames[] = { "关闭", "持续", "按键", "事件", "流光", "" },
+	*effectTypeNames[] = { "跑马灯", "波浪", "渐变", "填充", "星空", "淡出", ""};
 
 BOOL CALLBACK TabGridDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
 	HWND speed_slider = GetDlgItem(hDlg, IDC_SLIDER_SPEED),

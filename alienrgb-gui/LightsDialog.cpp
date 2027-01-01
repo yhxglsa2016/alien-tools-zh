@@ -106,7 +106,7 @@ void OnLightSelChanged(HWND hwndDlg)
 
 #ifndef _DEBUG
 	if (!conf->afx_dev.activeLights) {
-		ShowNotification(&conf->niData, "No lights defined", "Assign some lights first!");
+		ShowNotification(&conf->niData, "未定义灯光", "请先分配或检测灯光！");
 		tabLightSel = TAB_DEVICES;
 		TabCtrl_SetCurSel(hwndDlg, tabLightSel);
 	}
@@ -171,7 +171,7 @@ void OnLightSelChanged(HWND hwndDlg)
 	//}
 }
 
-const char* lightTabNames[] = { "Colors", "Events Monitoring", "Ambient", "Haptics", "Grid Effect", "Devices and Grids" };
+const char* lightTabNames[] = { "静态颜色", "事件监控", "屏幕流光", "音频律动", "网格特效", "设备与网格" };
 const DWORD lightRes[] = { IDD_DIALOG_COLORS, IDD_DIALOG_EVENTS, IDD_DIALOG_AMBIENT, IDD_DIALOG_HAPTICS, IDD_DIALOG_GRIDEFFECT, IDD_DIALOG_DEVICES };
 const DLGPROC lightsProc[] = { (DLGPROC)TabColorDialog, (DLGPROC)TabEventsDialog, (DLGPROC)TabAmbientDialog, (DLGPROC)TabHapticsDialog,
 			(DLGPROC)TabGridDialog, (DLGPROC)TabDevicesDialog };
